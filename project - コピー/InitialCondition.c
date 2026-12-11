@@ -1,0 +1,96 @@
+// ---------------------------------
+//   Initial Conditions
+//       by Takashi Kikuchi @ NUT
+//            2012.5.11
+//    modified 2012.5.14 (add Bind)
+// ---------------------------------
+#include "MyDefine.h"
+
+extern	void 	EOS( void );
+//extern  void    Loss(void );
+
+extern	double	u0, Tg0, rho0, J0;
+extern	double	*Eold, *Enew, *Estar;
+extern	double	*rhoold, *rhonew, *rhostar;
+extern	double	*uold, *unew, *ustar;
+extern	double	*Cv, *Bext, *Bind, *jy, *jin, *sigma, *R, *I, *Vi;
+extern	double	dz, dt, dttotal, J, Je, V, P1, P11, P1e, P2, P2e;
+extern	double	Gamma;
+extern	double	OutputStep;
+
+
+void InitialCondition( void )
+{
+	int	i;
+	double	zz;
+
+
+	dt= 1.e-15;   // Initial Time Step Width [sec]
+	dz= ChannelLength / (double)(Imax-2);   // Spatial Step Width [m]
+	J=0;
+	Je=0;
+	V=0;
+	P1=0;
+	P11=0;
+	P1e=0;
+	P2=0;
+	P2e=0;
+	dttotal=0;
+
+	Tg0= 1900.;   // Initial Temperature [K]
+	rho0= 1.293; // Initail Mass Density [kg/m^3]
+	u0= 900.;   // Initial Velocity [m/s]
+	J0= I0 / (ElectrodeLength * 20.e-3);   // Maximum Current Density [A/m^2]
+	Gamma= 1.4;   // Specific Heat Ratio (air)
+	
+	
+	// --- Set Initial Condition (Velocity & Magnetic Flux Density) ---
+	for( i=0; i<=Imax; i++ ){
+		zz= (double)(i-1) * dz;
+		
+		uold[i]= u0;	// Initial Velocity [m/s]
+		unew[i]= u0;	// Initial Velocity [m/s]
+		ustar[i]= u0;	// Initial Velocity [m/s]
+		
+		// Magnetic Flux Density [T] applied by External Magnets
+		//Bext[i]= B0 * exp( - pow( zz-ChannelLength/2., 2. ) / pow( ChannelLength, 3. ) );
+		if(i>=900){
+			Bext[i]=1.0;
+		}
+		else{
+			Bext[i]=0.;
+		}
+		// Magnetic Flux Density [T] induced by Discharge Current
+		Bind[i]= 0.;
+	}
+	
+
+	// --- Set Initial Condition ---
+	for( i=0; i<=Imax; i++ ){
+		Cv[i]= 7.16e2; // Heat Capacity [J/kg K]
+		rhonew[i]= rhostar[i]= rhoold[i]= rho0;	// Density [kg/m^3]
+		Enew[i]= Estar[i]= Eold[i]= rho0*( Cv[i]*Tg0 + 0.5*u0*u0 );	// Total Energy of Unit Volume [J/m^3]
+		jy[i]= 0.0;   // Current Density [A/m^2]
+		jin[i]=0.;
+	}
+
+	
+	// --- Equation-Of-State Calculation ---
+	EOS();
+
+	// --- Set Initial Condition ---
+	/*for( i=0; i<=Imax; i++ ){
+		R[i]=1.;
+		//R[i]=Channelheight/(sigma[i]*(Channelwidth*0.0001));
+		I[i]=0.;
+		Vi[i]=0.;
+		if( 900 <= i && i <= 999 ){
+			Vi[i]=uold[i]*Bext[i]*Channelheight;
+		}
+	}*/
+
+	// Loss calculation
+//	Loss();
+
+	OutputStep= 1.e-6;   // Output Time Step of Calculation Result to File
+}
