@@ -27,7 +27,7 @@ extern	void	FreeMemory( void );
 
 int main( int argc, char *argv[] )
 {
-	int	n=0;
+	long long	n=0;   // Nmax が int に収まらないので long long
 	double	NextOutputTime= 0.;
 	GetMemory();   // Memory Allocation
 
@@ -62,7 +62,7 @@ int main( int argc, char *argv[] )
 		
 		// --- Output Calculation Result ---
 		if( Time >= NextOutputTime ){
-			printf( "%d\t%e\t%e\t%e\t%e\t%e\t%e\n", n, Time, dt, uold[Imax], Vi[Imax], Temp[Imax], sqrt( Gamma*Pressure[Imax]/rhonew[Imax] ));
+			printf( "%lld\t%e\t%e\t%e\t%e\t%e\t%e\n", n, Time, dt, uold[Imax], Vi[Imax], Temp[Imax], sqrt( Gamma*Pressure[Imax]/rhonew[Imax] ));
 			Output();
 			Output2();
 			NextOutputTime += OutputStep;

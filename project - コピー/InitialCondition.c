@@ -37,11 +37,13 @@ void InitialCondition( void )
 	P2e=0;
 	dttotal=0;
 
-	Tg0= 1900.;   // Initial Temperature [K]
-	rho0= 1.293; // Initail Mass Density [kg/m^3]
-	u0= 900.;   // Initial Velocity [m/s]
+	LoadEOSTable();   // スズの状態方程式の表を読み込む
+
+	Tg0= Tin0;   // Initial Temperature [K]（スズ: MyDefine.h で設定）
+	rho0= Rhoin0; // Initail Mass Density [kg/m^3]
+	u0= Uin0;   // Initial Velocity [m/s]
 	J0= I0 / (ElectrodeLength * 20.e-3);   // Maximum Current Density [A/m^2]
-	Gamma= 1.4;   // Specific Heat Ratio (air)
+	Gamma= GammaFrozen;   // Specific Heat Ratio（単原子気体 5/3。音速の見積もり用）
 	
 	
 	// --- Set Initial Condition (Velocity & Magnetic Flux Density) ---
@@ -67,9 +69,10 @@ void InitialCondition( void )
 
 	// --- Set Initial Condition ---
 	for( i=0; i<=Imax; i++ ){
-		Cv[i]= 7.16e2; // Heat Capacity [J/kg K]
+		Cv[i]= 1.5*kB/(118.71*AMU); // Heat Capacity [J/kg K]（電離を除いたスズの値。今は計算に使っていない）
 		rhonew[i]= rhostar[i]= rhoold[i]= rho0;	// Density [kg/m^3]
-		Enew[i]= Estar[i]= Eold[i]= rho0*( Cv[i]*Tg0 + 0.5*u0*u0 );	// Total Energy of Unit Volume [J/m^3]
+		// Total Energy of Unit Volume [J/m^3]（内部エネルギーは電離分を含めて表から求める）
+		Enew[i]= Estar[i]= Eold[i]= rho0*( EosEnergy( rho0, Tg0 ) + 0.5*u0*u0 );
 		jy[i]= 0.0;   // Current Density [A/m^2]
 		jin[i]=0.;
 	}

@@ -2,311 +2,147 @@
 //   Equation-Of-State
 //       by Takashi Kikuchi @ NUT
 //            2012.5.11 modified on 2014.3.17 (Sigma Fitting)
+//
+//   スズ (Sn) プラズマ用に書き換え
+//     ・Saha の式で作った表 sn_eos.txt を使う（tools/saha_tin.py で作成）
+//     ・電離に使われるエネルギーを含めて、内部エネルギーから温度を求める
+//     ・圧力は p = (1 + Z) n kT（Z: 平均電離度）
+//     ・導電率も同じ表から読む（Spitzer + 電子-中性原子衝突）
 // ---------------------------------
 #include "MyDefine.h"
 #include <stdlib.h>
 
-extern	double	Gamma;
 extern	double	*Pressure, *uold;
-extern	double	*rhostar, *Estar, *Cv;
+extern	double	*rhostar, *Estar;
 extern	double	*sigma;
 extern  double  *Temp;
 
-void EOS( void )
+// --- 表のデータ ---
+static int    NR, NT;             // 密度の点数, 温度の点数
+static double LR0, DLR, T0, DT;   // log10(密度) の最小値と刻み, 温度の最小値と刻み
+static double *Etab, *Ptab, *Stab;   // 比内部エネルギー [J/kg], 圧力 [Pa], 導電率 [S/m]
+
+#define IDX(ir,it)	((ir)*NT + (it))
+
+
+// 表を読み込む（最初に1回だけ呼ぶ）
+void LoadEOSTable( void )
 {
 	FILE *fp;
-	int	n, i, j;
-	double Tg, U, p;
-	double a,b; 
-	double R= 2.87e2;   // Gas Constant [J/kg-K]
-	double num[42][30]={}; // num[行][列]
-	double T[42]={}; //温度1500~20000K,25000K,30000K,35000K,40000K
-	double P[30]={}; //圧力1~30atm
-	
-	// CSV.csvを開く
-	fp = fopen("conductivity.csv", "r");
+	int n, N;
 
-        if (fp == NULL) {
-                fprintf(stderr, "conductivity.csv を開けません。\n");
-                exit(EXIT_FAILURE);
-        }
-
-        /* 42行 × 30列のデータを読み込む */
-        for (n = 0; n < 42; n++) {
-                for (j = 0; j < 30; j++) {
-                        if (fscanf(fp, " %lf,", &num[n][j]) != 1) {
-                                fprintf(stderr,
-                                        "conductivity.csv の読み込みエラー: 行=%d, 列=%d\n",
-                                        n + 1, j + 1);
-                                fclose(fp);
-                                exit(EXIT_FAILURE);
-                        }
-                }
-        }
-
-        fclose(fp);	
-
-	// 温度1500~19500K
-	for( n=0;n<42;n++ ){
-		if (n<38) {
-			T[n]=n*500+1500;
-		}
-		if (37<n) {
-			T[n]=25000+5000*(n-38.);
+	fp= fopen( EOS_TABLE_FILE, "r" );
+	if( fp == NULL ){
+		fprintf( stderr, "%s を開けません。tools/saha_tin.py --eos で作成してください。\n", EOS_TABLE_FILE );
+		exit( EXIT_FAILURE );
+	}
+	if( fscanf( fp, "%d %d %lf %lf %lf %lf", &NR, &NT, &LR0, &DLR, &T0, &DT ) != 6 ){
+		fprintf( stderr, "%s の1行目が読めません。\n", EOS_TABLE_FILE );
+		exit( EXIT_FAILURE );
+	}
+	N= NR*NT;
+	Etab= (double*)malloc( N*sizeof(double) );
+	Ptab= (double*)malloc( N*sizeof(double) );
+	Stab= (double*)malloc( N*sizeof(double) );
+	for( n=0; n<N; n++ ){
+		if( fscanf( fp, "%lf %lf %lf", &Etab[n], &Ptab[n], &Stab[n] ) != 3 ){
+			fprintf( stderr, "%s の読み込みエラー（%d 行目）\n", EOS_TABLE_FILE, n+2 );
+			exit( EXIT_FAILURE );
 		}
 	}
-	
-	// 圧力1atm~20K
-	for( j=0;j<30;j++ ){
-		P[j]=j*100000+100000;
+	fclose( fp );
+	printf( "%s: 密度 %d 点 × 温度 %d 点 を読み込みました。\n", EOS_TABLE_FILE, NR, NT );
+}
+
+
+// 密度 rho の位置（表の番号 ir と、その間の重み w）を求める
+static void RhoIndex( double rho, int *ir, double *w )
+{
+	double x= ( log10( rho ) - LR0 ) / DLR;
+
+	if( x < 0. ) x= 0.;                       // 表の範囲外は端の値を使う
+	if( x > (double)(NR-1) ) x= (double)(NR-1);
+	*ir= (int)x;
+	if( *ir > NR-2 ) *ir= NR-2;
+	*w= x - (double)(*ir);
+}
+
+
+// 密度 rho, 温度 T のときの比内部エネルギー [J/kg]（初期条件・境界条件で使う）
+double EosEnergy( double rho, double T )
+{
+	int ir, it;
+	double w, x, a;
+
+	RhoIndex( rho, &ir, &w );
+	x= ( T - T0 ) / DT;
+	if( x < 0. ) x= 0.;
+	if( x > (double)(NT-1) ) x= (double)(NT-1);
+	it= (int)x;
+	if( it > NT-2 ) it= NT-2;
+	a= x - (double)it;
+
+	return (1.-w)*(1.-a)*Etab[IDX(ir,it)] + (1.-w)*a*Etab[IDX(ir,it+1)]
+	     + w*(1.-a)*Etab[IDX(ir+1,it)]    + w*a*Etab[IDX(ir+1,it+1)];
+}
+
+
+// 密度 rho と比内部エネルギー e から、温度・圧力・導電率を求める
+void EosState( double rho, double e, double *T, double *p, double *sig )
+{
+	int ir, it, lo, hi, mid;
+	double w, a, e0, e1;
+
+	RhoIndex( rho, &ir, &w );
+
+	// その密度での e(T) は温度とともに単調に増えるので、二分探索で T を探す
+	#define EW(k)	( (1.-w)*Etab[IDX(ir,(k))] + w*Etab[IDX(ir+1,(k))] )
+	if( e <= EW(0) ){
+		it= 0;  a= 0.;
 	}
-	
-	
+	else if( e >= EW(NT-1) ){
+		it= NT-2;  a= 1.;
+	}
+	else{
+		lo= 0;  hi= NT-1;
+		while( hi - lo > 1 ){
+			mid= (lo+hi)/2;
+			if( EW(mid) > e ) hi= mid;
+			else lo= mid;
+		}
+		it= lo;
+		e0= EW(it);  e1= EW(it+1);
+		a= ( e - e0 ) / ( e1 - e0 );
+	}
+	#undef EW
+
+	*T= T0 + DT*( (double)it + a );
+	*p= (1.-w)*(1.-a)*Ptab[IDX(ir,it)] + (1.-w)*a*Ptab[IDX(ir,it+1)]
+	  + w*(1.-a)*Ptab[IDX(ir+1,it)]    + w*a*Ptab[IDX(ir+1,it+1)];
+	*sig= (1.-w)*(1.-a)*Stab[IDX(ir,it)] + (1.-w)*a*Stab[IDX(ir,it+1)]
+	    + w*(1.-a)*Stab[IDX(ir+1,it)]    + w*a*Stab[IDX(ir+1,it+1)];
+}
+
+
+void EOS( void )
+{
+	int	i;
+	double	U, e, Tg, p, sig;
+
 	for( i=0; i<=Imax; i++ ){
-		
-		U= 0.5*(uold[i]+uold[i+1]);
-		
-		// --- Static Gas Temperature [K] ---
-		Tg= Estar[i]/rhostar[i]/Cv[i] - U*U/Cv[i]*0.5;
-		Temp[i]=Tg;
-		// --- Pressure [Pa] ---
-		Pressure[i]= rhostar[i] * R * Tg;
-		
-		p=Pressure[i];
-		
-		if (Tg < 1500) {
-			n=0;
-			Tg=1500;
-		}
-		if (1500<= Tg && Tg< 2000) {//1500~2000K
-			n=0;
-		}
-		if (2000<= Tg && Tg <2500) {//2000~2500K
-			n=1;
-		}
-		if (2500<= Tg && Tg <3000) {//2500~3000K
-			n=2;
-		}
-		if (3000<= Tg && Tg <3500) {//3000~3500K
-			n=3;
-		}
-		if (3500<= Tg && Tg <4000) {//3500~4000K
-			n=4;
-		}
-		if (4000<= Tg && Tg <4500) {//4000~4500K
-			n=5;
-		}
-		if (4500<= Tg && Tg <5000) {//4500~5000K
-			n=6;
-		}
-		if (5000<= Tg && Tg <5500) {//5000~5500K
-			n=7;
-		}
-		if (5500<= Tg && Tg <6000) {//5500~6000K
-			n=8;
-		}
-		if (6000<= Tg && Tg <6500) {//6000~6500K
-			n=9;
-		}
-		if (6500<= Tg && Tg <7000) {//6500~7000K
-			n=10;
-		}
-		if (7000<= Tg && Tg <7500) {//7000~7500K
-			n=11;
-		}
-		if (7500<= Tg && Tg <8000) {//7500~8000K
-			n=12;
-		}
-		if (8000<= Tg && Tg <8500) {//8000~8500K
-			n=13;
-		}
-		if (8500<= Tg && Tg <9000) {//8500~9000K
-			n=14;
-		}
-		if (9000<= Tg && Tg <9500) {//9000~9500K
-			n=15;
-		}
-		if (9500<= Tg && Tg <10000) {//9500~10000K
-			n=16;
-		}
-		if (10000<= Tg && Tg <10500) {//10000~10500K
-			n=17;
-		}
-		if (10500<= Tg && Tg <11000) {//10500~11000K
-			n=18;
-		}
-		if (11000<= Tg && Tg <11500) {//11000~11500K
-			n=19;
-		}
-		if (11500<= Tg && Tg <12000) {//11500~12000K
-			n=20;
-		}
-		if (12000<= Tg && Tg <12500) {//12000~12500K
-			n=21;
-		}
-		if (12500<= Tg && Tg <13000) {//12500~13000K
-			n=22;
-		}
-		if (13000<= Tg && Tg <13500) {//13000~13500K
-			n=23;
-		}
-		if (13500<= Tg && Tg <14000) {//13500~14000K
-			n=24;
-		}
-		if (14000<= Tg && Tg <14500) {//14000~145000K
-			n=25;
-		}
-		if (14500<= Tg && Tg <15000) {//14500~15000K
-			n=26;
-		}
-		if (15000<= Tg && Tg <15500) {//15000~15500K
-			n=27;
-		}
-		if (15500<= Tg && Tg <16000) {//15500~16000K
-			n=28;
-		}
-		if (16000<= Tg && Tg <16500) {//16000~16500K
-			n=29;
-		}
-		if (16500<= Tg && Tg <17000) {//16500~17000K
-			n=30;
-		}
-		if (17000<= Tg && Tg <17500) {//17000~17500K
-			n=31;
-		}
-		if (17500<= Tg && Tg <18000) {//17500~18000K
-			n=32;
-		}
-		if (18000<= Tg && Tg <18500) {//18000~18500K
-			n=33;
-		}
-		if (18500<= Tg && Tg <19000) {//18500~19000K
-			n=34;
-		}
-		if (19000<= Tg && Tg <19500) {//19000~19500K
-			n=35;
-		}
-		if (19500<= Tg && Tg <20000) {//19500~20000K
-			n=36;
-		}
-		if (20000<= Tg && Tg <25000) {//20000~25000K
-			n=37;
-		}
-		if (25000<= Tg && Tg <30000) {//25000~30000K
-			n=38;
-		}
-		if (30000<= Tg && Tg <35000) {//30000~35000K
-			n=39;
-		}
-		if (35000<= Tg && Tg <40000) {//35000~40000K
-			n=40;
-		}
-		if (40000<= Tg) {//40000K~
-			n=40;
-			Tg=40000;
-		}
-		
-		if (p < 100000) {
-			j=0;
-			p=100000;
-		}
-		if (100000<= p && p <200000) {//~1atm
-			j=0;
-		}
-		if (200000<= p && p <300000) {//2atm
-			j=1;
-		}
-		if (300000<= p && p <400000) {//3atm
-			j=2;
-		}
-		if (400000<= p && p <500000) {//4atm
-			j=3;
-		}
-		if (500000<= p && p <600000) {//5atm
-			j=4;
-		}
-		if (600000<= p && p <700000) {//6atm
-			j=5;
-		}
-		if (700000<= p && p <800000) {//7atm
-			j=6;
-		}
-		if (800000<= p && p <900000) {//8atm
-			j=7;
-		}
-		if (900000<= p && p <1000000) {//9atm
-			j=8;
-		}
-		if (1000000<= p && p <1100000) {//10atm
-			j=9;
-		}
-		if (1100000<= p && p <1200000) {//11atm
-			j=10;
-		}
-		if (1200000<= p && p <1300000) {//12atm
-			j=11;
-		}
-		if (1300000<= p && p <1400000) {//13atm
-			j=12;
-		}
-		if (1400000<= p && p <1500000) {//14atm
-			j=13;
-		}
-		if (1500000<= p && p <1600000) {//15atm
-			j=14;
-		}
-		if (1600000<= p && p <1700000) {//16atm
-			j=15;
-		}
-		if (1700000<= p && p <1800000) {//17atm
-			j=16;
-		}
-		if (1800000<= p && p <1900000) {//18atm
-			j=17;
-		}
-		if (1900000<= p && p <2000000) {//19atm
-			j=18;
-		}
-		if (2000000<= p && p <2100000) {//20atm
-			j=19;
-		}
-		if (2100000<= p && p <2200000) {//21atm
-			j=20;
-		}
-		if (2200000<= p && p <2300000) {//22atm
-			j=21;
-		}
-		if (2300000<= p && p <2400000) {//23atm
-			j=22;
-		}
-		if (2400000<= p && p <2500000) {//24atm
-			j=23;
-		}
-		if (2500000<= p && p <2600000) {//25atm
-			j=24;
-		}
-		if (2600000<= p && p <2700000) {//26atm
-			j=25;
-		}
-		if (2700000<= p && p <2800000) {//27atm
-			j=26;
-		}
-		if (2800000<= p && p <2900000) {//28atm
-			j=27;
-		}
-		if (2900000<= p && p <3000000) {//29atm
-			j=28;
-		}
 
-		if (3000000<= p ) {//30atm
-			j=28;
-			p=3000000;
-		}
-		//重み付け
-		a=(Tg-T[n])/(T[n+1]-T[n]);
-		b=(p-P[j])/(P[j+1]-P[j]);
-		
-		sigma[i]=(1-a)*(1-b)*num[n][j]+a*(1-b)*num[n+1][j]+a*b*num[n+1][j+1]+(1-a)*b*num[n][j+1];
-		
+		// セル中心の速度（右端のセルは配列の外を読まないようにする）
+		if( i < Imax ) U= 0.5*(uold[i]+uold[i+1]);
+		else           U= uold[i];
+
+		// --- 比内部エネルギー [J/kg] = 全エネルギー/密度 - 運動エネルギー ---
+		e= Estar[i]/rhostar[i] - 0.5*U*U;
+
+		EosState( rhostar[i], e, &Tg, &p, &sig );
+
+		Temp[i]= Tg;   // Static Gas Temperature [K]
+		Pressure[i]= p;   // Pressure [Pa]
+		if( sig < 1.e-6 ) sig= 1.e-6;   // 0 で割らないように下限を設ける
+		sigma[i]= sig;   // Electrical Conductivity [S/m]
 	}
 }

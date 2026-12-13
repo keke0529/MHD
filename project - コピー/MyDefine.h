@@ -8,7 +8,7 @@
 #include <stdlib.h>
 
 #define	Imax	1000   // Number of Grids in Space
-#define	Nmax	360000000000   // Maximum Time Iteration Number
+#define	Nmax	360000000000LL   // Maximum Time Iteration Number (long long: int では収まらない)
 
 #define ECharge 1.6022e-19  /* --- Electron Charge [C] --- */
 #define EMass   9.1095e-31    /* --- Electron Mass [kg] --- */
@@ -21,7 +21,7 @@
 #define ProtonMass      1.6726e-27     /* --- Atomic Mass Unit [kg] --- */
 #define kB      1.3807e-23      // Boltzmann Constant [J/K]
 
-#define EndTime 10000.e-6	// Calculation End Time [sec]
+#define EndTime 1000.e-6	// Calculation End Time [sec]（スズ 1000m/s では流路100mmを0.1msで通過するので1msで十分。空気のときは10ms）
 
 #define	I0	(-1.2e3)	// Peak Current applied by Discharge [kA]
 #define	DischargeStart	0.	// Beginning Time of Discharge [sec]
@@ -38,3 +38,23 @@
 #define	ElectrodeEnd	100.e-3//(ChannelLength-ElectrodeLength)	// Right of Electrode [m]
 
 #define B0	0.7// Maximum Value of Applied Magnetic Flux Density [T]
+
+// ----------------------------------------------------------------
+//   スズ (Sn) プラズマの条件（ステップ2で追加）
+// ----------------------------------------------------------------
+#define	EOS_TABLE_FILE	"sn_eos.txt"	// Saha の式で作った状態方程式の表 (tools/saha_tin.py --eos)
+#define	GammaFrozen	(5./3.)	// 単原子気体の比熱比（音速の見積もりに使う。電離の効果を除いた値で、音速を大きめに見積もるので安全側）
+
+#define	Tin0	7000.	// 流入温度 [K]（約0.6eV）
+#define	Rhoin0	1.0e-5	// 流入密度 [kg/m^3]（7000K で約10Pa）
+#define	Uin0	1000.	// 流入速度 [m/s]
+
+// 放電加熱区間（格子251〜750）に current.csv の電流を流すか
+//   0: 流さない（スズはレーザープラズマとして、すでに高温で流入するため）
+//   1: 流す（空気の計算と同じ。電流値は大気圧の空気用なので、スズでは極端な加熱になる）
+#define	USE_DISCHARGE	0
+
+// EOS.c の関数
+extern	void	LoadEOSTable( void );
+extern	double	EosEnergy( double rho, double T );
+extern	void	EosState( double rho, double e, double *T, double *p, double *sig );

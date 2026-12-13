@@ -4,6 +4,7 @@
 使い方:
     python3 saha_tin.py              # 代表的な条件の表を画面に出す
     python3 saha_tin.py --csv out.csv  # T × p の導電率表を CSV に書き出す
+    python3 saha_tin.py --eos sn_eos.txt  # C コード (EOS.c) が読む 密度×温度 の表を書き出す
 
 計算の中身:
   1. Saha の式 (Sn0 〜 Sn4+) を、全粒子の圧力 p と温度 T を与えて解き、
@@ -110,11 +111,66 @@ def conductivity(T, p, Qen=5e-19):
     return sig, nh, ne, f, lnL
 
 
+def solve_rho(T, rho):
+    """温度 T [K] と密度 rho [kg/m^3] から、電子密度 ne と存在比を求める"""
+    nh = rho / M_SN
+    lo, hi = 1e-40 * nh, 4.0 * nh
+    for _ in range(300):
+        ne = math.sqrt(lo * hi)
+        f = saha_fractions(T, ne)
+        zbar = sum(z * fz for z, fz in enumerate(f))
+        if ne > zbar * nh:
+            hi = ne
+        else:
+            lo = ne
+        if hi / lo < 1 + 1e-12:
+            break
+    return nh, zbar * nh, f
+
+
+def eos_point(T, rho, Qen=5e-19):
+    """(T, rho) での 比内部エネルギー e [J/kg]、圧力 p [Pa]、導電率 σ [S/m]
+
+    e = { 3/2 (1+Z) kT  +  Σ (電離段 z になるまでの電離エネルギーの合計) } / m_Sn
+    （励起準位のエネルギーは小さいので省略）
+    """
+    nh, ne, f = solve_rho(T, rho)
+    zbar = ne / nh
+    p = (1.0 + zbar) * nh * kB * T
+    eion = sum(fz * sum(CHI[:z]) for z, fz in enumerate(f)) * e  # [J/原子]
+    eint = (1.5 * (1.0 + zbar) * kB * T + eion) / M_SN
+    sig = conductivity(T, p, Qen)[0]
+    return eint, p, sig
+
+
+def write_eos_table(path, Qen):
+    """C の EOS.c が読む表を書き出す
+
+    1行目: NR NT log10rho_min dlog10rho T_min dT
+    以降  : 密度の番号 ir ごとに、温度の番号 it の順で  e[J/kg] p[Pa] sigma[S/m]
+    """
+    lr0, dlr, NR = -9.0, 0.1, 81     # 密度 1e-9 〜 1e-1 kg/m^3
+    T0, dT, NT = 1000.0, 100.0, 491  # 温度 1000 〜 50000 K
+    with open(path, "w") as fp:
+        fp.write(f"{NR} {NT} {lr0} {dlr} {T0} {dT}\n")
+        for ir in range(NR):
+            rho = 10 ** (lr0 + dlr * ir)
+            for it in range(NT):
+                eint, p, sig = eos_point(T0 + dT * it, rho, Qen)
+                fp.write(f"{eint:.6e} {p:.6e} {sig:.6e}\n")
+    print("wrote", path)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--csv", help="導電率表の出力先")
+    ap.add_argument("--eos", help="C コード用の状態方程式表 (密度×温度) の出力先")
     ap.add_argument("--qen", type=float, default=5e-19, help="電子-中性原子の断面積 [m^2]")
     a = ap.parse_args()
+
+    if a.eos:
+        write_eos_table(a.eos, a.qen)
+        return
 
     if a.csv:
         Ts = list(range(1500, 20001, 500)) + [25000, 30000, 35000, 40000]

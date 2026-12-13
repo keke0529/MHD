@@ -14,42 +14,42 @@ extern	double	*Cv;
 extern	double	*jy, *jin, *Bext, *Bind, *sigma,*Temp;
 extern	double	*Temp,*Vis,*Bf;
 extern  double  *Pl;
-extern  double  *V,*Vi;
+extern  double  *Vi;   // V は Variable.h で普通の数値 (double) なので、ここでは確保しない
 extern  double  *R,*I;
 
 
 void GetMemory( void )
 {
-	Eold= (double*)malloc( (Imax+1)*sizeof(double) );
-	Estar= (double*)malloc( (Imax+1)*sizeof(double) );
-	Enew= (double*)malloc( (Imax+1)*sizeof(double) );
+	// calloc: 確保と同時に 0 で初期化する（Pl などを初期化せずに使っていたため）
+	Eold= (double*)calloc( Imax+1, sizeof(double) );
+	Estar= (double*)calloc( Imax+1, sizeof(double) );
+	Enew= (double*)calloc( Imax+1, sizeof(double) );
 
-	rhoold= (double*)malloc( (Imax+1)*sizeof(double) );
-	rhostar= (double*)malloc( (Imax+1)*sizeof(double) );
-	rhonew= (double*)malloc( (Imax+1)*sizeof(double) );
+	rhoold= (double*)calloc( Imax+1, sizeof(double) );
+	rhostar= (double*)calloc( Imax+1, sizeof(double) );
+	rhonew= (double*)calloc( Imax+1, sizeof(double) );
 
-	uold= (double*)malloc( (Imax+1)*sizeof(double) );
-	ustar= (double*)malloc( (Imax+1)*sizeof(double) );
-	unew= (double*)malloc( (Imax+1)*sizeof(double) );
+	uold= (double*)calloc( Imax+1, sizeof(double) );
+	ustar= (double*)calloc( Imax+1, sizeof(double) );
+	unew= (double*)calloc( Imax+1, sizeof(double) );
 
-	Pressure= (double*)malloc( (Imax+1)*sizeof(double) );
+	Pressure= (double*)calloc( Imax+1, sizeof(double) );
 
-	Cv= (double*)malloc( (Imax+1)*sizeof(double) );
+	Cv= (double*)calloc( Imax+1, sizeof(double) );
 	
-	jy= (double*)malloc( (Imax+1)*sizeof(double) );
-	jin= (double*)malloc( (Imax+1)*sizeof(double) );
-	Bext= (double*)malloc( (Imax+1)*sizeof(double) );
-	Bind= (double*)malloc( (Imax+1)*sizeof(double) );
-	sigma= (double*)malloc( (Imax+1)*sizeof(double) );
+	jy= (double*)calloc( Imax+1, sizeof(double) );
+	jin= (double*)calloc( Imax+1, sizeof(double) );
+	Bext= (double*)calloc( Imax+1, sizeof(double) );
+	Bind= (double*)calloc( Imax+1, sizeof(double) );
+	sigma= (double*)calloc( Imax+1, sizeof(double) );
 
-	Temp= (double*)malloc( (Imax+1)*sizeof(double) );
-	Vis= (double*)malloc( (Imax+1)*sizeof(double) );
-	Bf= (double*)malloc( (Imax+1)*sizeof(double) );
-	Pl= (double*)malloc( (Imax+1)*sizeof(double) );
+	Temp= (double*)calloc( Imax+1, sizeof(double) );
+	Vis= (double*)calloc( Imax+1, sizeof(double) );
+	Bf= (double*)calloc( Imax+1, sizeof(double) );
+	Pl= (double*)calloc( Imax+1, sizeof(double) );
 	
-	Vi= (double*)malloc( (Imax+1)*sizeof(double) );
-	V= (double*)malloc( (Imax+1)*sizeof(double) );
+	Vi= (double*)calloc( Imax+1, sizeof(double) );
 	
-	R= (double*)malloc( (Imax+1)*sizeof(double) );
-	I= (double*)malloc( (Imax+1)*sizeof(double) );
+	R= (double*)calloc( Imax+1, sizeof(double) );
+	I= (double*)calloc( Imax+1, sizeof(double) );
 }

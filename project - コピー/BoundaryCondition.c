@@ -17,7 +17,7 @@ void BoundaryCondition( void )
 {
 	// --- Inlet Boundary Condition 入口境界条件---
 	rhonew[0]= rhostar[0]= rhoold[0]= rho0;
-	Enew[0]= Estar[0]= Eold[0]= rho0*(Cv[0]*Tg0+0.5*u0*u0);
+	Enew[0]= Estar[0]= Eold[0]= rho0*( EosEnergy( rho0, Tg0 ) + 0.5*u0*u0 );
 	unew[0]= ustar[0]= uold[0]= u0;
 	unew[1]= ustar[1]= uold[1]= u0;
 

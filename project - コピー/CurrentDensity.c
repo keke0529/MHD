@@ -69,6 +69,10 @@ void CurrentDensity( void )
     current_value = y[b];
     }
 
+    if (!USE_DISCHARGE) {
+    current_value = 0.0;   /* 放電加熱を使わない設定（MyDefine.h の USE_DISCHARGE） */
+    }
+
     double area = Channelwidth * (double)(CurrentEnd - CurrentStart + 1) * dz;
 
     for (i = 1; i <= Imax; i++) {
