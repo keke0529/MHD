@@ -59,7 +59,13 @@ void LoadEOSTable( void )
 // 密度 rho の位置（表の番号 ir と、その間の重み w）を求める
 static void RhoIndex( double rho, int *ir, double *w )
 {
-	double x= ( log10( rho ) - LR0 ) / DLR;
+	double x;
+
+	if( !( rho > 0. ) ){   // 密度が 0 以下や NaN になったら、計算が壊れているので止める
+		fprintf( stderr, "エラー: 密度が不正な値 (%g) になりました。計算が不安定です。条件を見直してください。\n", rho );
+		exit( EXIT_FAILURE );
+	}
+	x= ( log10( rho ) - LR0 ) / DLR;
 
 	if( x < 0. ) x= 0.;                       // 表の範囲外は端の値を使う
 	if( x > (double)(NR-1) ) x= (double)(NR-1);
@@ -95,6 +101,10 @@ void EosState( double rho, double e, double *T, double *p, double *sig, double *
 	double w, a, e0, e1;
 
 	RhoIndex( rho, &ir, &w );
+	if( e != e ){   // NaN
+		fprintf( stderr, "エラー: エネルギーが NaN になりました。計算が不安定です。条件を見直してください。\n" );
+		exit( EXIT_FAILURE );
+	}
 
 	// その密度での e(T) は温度とともに単調に増えるので、二分探索で T を探す
 	#define EW(k)	( (1.-w)*Etab[IDX(ir,(k))] + w*Etab[IDX(ir+1,(k))] )
