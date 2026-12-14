@@ -23,7 +23,21 @@ gcc -O2 -o mhd *.c -lm
 - `Results_1.dat` : 出口付近の時間変化（元からある出力）
 - `Results2_2.dat` : 流路全体の分布を 1µs ごとに出力（大きくなる。`-DUSE_OUTPUT2=0` を付けてコンパイルすると止められる）
 
-終了時刻は `-DEndTime=4.e-4` のようにコンパイル時に変えられます。
+終了時刻は `-DEndTime=4.e-4`、格子数は `-DImax=2000` のように、コンパイル時に変えられます。
+
+## グラフの作り方
+
+`tools/plot_results.py` で PNG のグラフを作れます（numpy と matplotlib が必要）。
+
+```
+# 出口速度と効率の時間推移（いくつかのケースを重ねる）
+python3 tools/plot_results.py exit ケース1 ケース2 --labels "ファラデー 40V" "ダイアゴナル 85°" -o exit_velocity.png
+
+# 速度分布 u(z) の時間変化（snap_acc.dat から）
+python3 tools/plot_results.py snap ケース1 -o snapshots.png
+```
+
+ケース1 などは、シミュレーションを実行したフォルダです。
 
 ## 条件の変え方
 
@@ -39,6 +53,8 @@ gcc -O2 -o mhd *.c -lm
 | `theta` | ダイアゴナル型：接続角度 [度]（0 でホール型と同じ） |
 | `B` | 磁束密度 [T] |
 | `start`, `end` | 加速区間 [m] |
+| `ramp` | 電圧を少しずつ上げる時間 [s]（0 ならいきなりかける） |
+| `snap` | 速度分布のスナップショット `snap_acc.dat` を出す間隔 [s]（初期値 10e-6） |
 
 ### 流入条件
 

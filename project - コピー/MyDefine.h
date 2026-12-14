@@ -7,7 +7,9 @@
 #include <math.h>
 #include <stdlib.h>
 
-#define	Imax	1000   // Number of Grids in Space
+#ifndef Imax
+#define	Imax	1000   // Number of Grids in Space（-DImax=2000 のようにコンパイル時に変えられる）
+#endif
 #define	Nmax	360000000000LL   // Maximum Time Iteration Number (long long: int では収まらない)
 
 #define ECharge 1.6022e-19  /* --- Electron Charge [C] --- */

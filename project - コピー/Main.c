@@ -26,6 +26,7 @@ extern	void	ReadAccParams( void );
 extern	void	AcceleratorCurrent( void );
 extern	void	OutputAcc( void );
 extern	void	OutputAccProfile( void );
+extern	void	OutputSnapshot( void );
 //extern  void    Loss(void);
  
 
@@ -75,6 +76,8 @@ int main( int argc, char *argv[] )
 			OutputAcc();
 			NextOutputTime += OutputStep;
 		}
+
+		OutputSnapshot();   // 速度分布のスナップショット（SnapStep ごと）
 
 		if( Time > EndTime ) break;   // Calculation End ?
 	}

@@ -42,6 +42,9 @@ double	AccTheta= 0.;	// ダイアゴナル型の接続角度 [度]（0 でホー
 double	AccB= 1.0;	// 磁束密度 [T]
 double	AccStart= 40.e-3;	// 加速区間の始まり [m]
 double	AccEnd= 60.e-3;	// 加速区間の終わり [m]
+double	AccRamp= 0.;	// 電圧を少しずつ上げる時間 [s]（0 ならいきなりかける）
+				//   ファラデー型: 開放電圧 u_in*B*h から V まで、ホール型・ダイアゴナル型: 0 から VH まで
+double	SnapStep= 10.e-6;	// 速度分布のスナップショットを出す間隔 [s]
 
 double	dtMHD= 1.;	// ローレンツ力の項が安定に解ける時間刻み [s]（dtControl.c で使う）
 
@@ -72,12 +75,14 @@ void ReadAccParams( void )
 			else if( !strcmp( key, "B" ) ) AccB= atof( val );
 			else if( !strcmp( key, "start" ) ) AccStart= atof( val );
 			else if( !strcmp( key, "end" ) ) AccEnd= atof( val );
+			else if( !strcmp( key, "ramp" ) ) AccRamp= atof( val );
+			else if( !strcmp( key, "snap" ) ) SnapStep= atof( val );
 			else fprintf( stderr, "acc_params.txt: 知らない項目 %s\n", key );
 		}
 		fclose( fp );
 	}
-	printf( "加速機: 型=%c  V=%g V  VH=%g V  θ=%g 度  B=%g T  区間 %g〜%g mm\n",
-		AccMode, AccV, AccVH, AccTheta, AccB, AccStart*1e3, AccEnd*1e3 );
+	printf( "加速機: 型=%c  V=%g V  VH=%g V  θ=%g 度  B=%g T  区間 %g〜%g mm  ramp=%g s  格子数=%d\n",
+		AccMode, AccV, AccVH, AccTheta, AccB, AccStart*1e3, AccEnd*1e3, AccRamp, Imax );
 }
 
 
@@ -99,6 +104,13 @@ void AcceleratorCurrent( void )
 
 	static int warned= 0;
 	double Sa, Sb, jzall= 0.;
+	double f, Vnow, VHnow;
+
+	// 電圧を少しずつ上げる（ramp）
+	f= ( AccRamp > 0. && Time < AccRamp ) ? Time/AccRamp : 1.;
+	Vnow= Uin0*AccB*Channelheight + f*( AccV - Uin0*AccB*Channelheight );
+	if( AccRamp <= 0. ) Vnow= AccV;
+	VHnow= f*AccVH;
 
 	a= tan( AccTheta * Pi / 180. );
 	if( AccMode == 'H' ) a= 0.;
@@ -124,7 +136,7 @@ void AcceleratorCurrent( void )
 			Sa+= (1.+b*b)/(s*D)*dz;
 			Sb+= b*uc*B/D*dz;
 		}
-		jzall= ( AccVH + Sb ) / Sa;
+		jzall= ( VHnow + Sb ) / Sa;
 	}
 
 	for( i=1; i<=Imax-1; i++ ){
@@ -138,7 +150,7 @@ void AcceleratorCurrent( void )
 
 		if( AccMode == 'F' ){
 			jzz= 0.;
-			Eyy= -AccV / Channelheight;
+			Eyy= -Vnow / Channelheight;
 			jyy= s*( Eyy + uc*B );
 			Ezz= -b*jyy/s;
 			D= 1.;
@@ -187,6 +199,30 @@ void OutputAcc( void )
 	fprintf( fp, "%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",
 		Time, uold[2], uold[io], Temp[io], rhoold[io]*uold[io]*A,
 		Pin, Fz, Wlor, Qjoule, ( Pin != 0. ) ? Wlor/Pin : 0., IF, VH );
+	fclose( fp );
+}
+
+
+// 速度などの分布を SnapStep ごとに snap_acc.dat に追記する（時間の推移を図にするため）
+void OutputSnapshot( void )
+{
+	static double next= 0.;
+	static int first= 1;
+	FILE *fp;
+	int i, step;
+
+	if( Time < next ) return;
+	next+= SnapStep;
+	fp= fopen( "snap_acc.dat", first ? "w" : "a" );
+	if( first ){
+		fprintf( fp, "# Time[s]\tz[m]\tu[m/s]\tT[K]\tp[Pa]\trho[kg/m^3]\n" );
+		first= 0;
+	}
+	step= ( Imax > 1000 ) ? Imax/1000 : 1;   // 格子を細かくしても、ファイルの大きさを同じくらいにする
+	for( i=1; i<=Imax-1; i+= step ){
+		fprintf( fp, "%e\t%e\t%e\t%e\t%e\t%e\n", Time, (double)(i-1)*dz, 0.5*(uold[i]+uold[i+1]), Temp[i], Pressure[i], rhoold[i] );
+	}
+	fprintf( fp, "\n" );
 	fclose( fp );
 }
 
