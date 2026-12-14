@@ -14,12 +14,16 @@
 //     F: ファラデー型。電極を対ごとに別の電源につなぎ、各対に電圧 V をかける。
 //        細かく分割した電極で軸方向の電流は流れない (jz = 0)。
 //        Ey = -V/h,  jy = σ(Ey + uB)
-//     H: ホール型。上下の電極を短絡し (Ey = 0)、流路の両端の間に電流 I を流す。
-//        jz = I/(h w) は流路のどこでも同じ（1次元の電流連続）。
+//     H: ホール型。上下の電極を短絡し (Ey = 0)、流路の両端の間に電圧 VH をかける。
+//        jz は流路のどこでも同じ（1次元の電流連続）。∫Ez dz = VH となるように jz を決める。
 //     D: ダイアゴナル型。上の電極と、角度 θ だけ下流にずれた下の電極を短絡し、
-//        両端の間に電流 I を流す。短絡した2点は同じ電位なので
+//        両端の間に電圧 VH をかける。短絡した2点は同じ電位なので
 //        Ey h + Ez (h tanθ) = 0  →  Ey = -tanθ Ez
 //        θ = 0 でホール型と同じになる。
+//
+//   ※ ホール型・ダイアゴナル型で「電流」を一定にすると、このスズの条件では計算が
+//      発散する（加速 → 密度が下がる → 電子密度が下がる → さらに加速、の悪循環）。
+//      電圧を一定にすると、イオンが軸方向の電場 Ez で押される形になり安定する。
 //
 //   条件はファイル acc_params.txt から読む（なければ下の初期値を使う）
 // ----------------------------------------------------------------
@@ -33,7 +37,7 @@ extern	double	dz, dt, Time;
 // --- 加速機の条件（初期値） ---
 char	AccMode= 'F';	// F: ファラデー型, H: ホール型, D: ダイアゴナル型, N: 電流を流さない
 double	AccV= 40.;	// ファラデー型の電極1対あたりの電圧 [V]
-double	AccI= 6.6;	// ホール型・ダイアゴナル型の電流 [A]
+double	AccVH= 2.;	// ホール型・ダイアゴナル型の両端の電圧 [V]（正で下流向きに加速）
 double	AccTheta= 0.;	// ダイアゴナル型の接続角度 [度]（0 でホール型と同じ）
 double	AccB= 1.0;	// 磁束密度 [T]
 double	AccStart= 40.e-3;	// 加速区間の始まり [m]
@@ -63,7 +67,7 @@ void ReadAccParams( void )
 			if( key[0] == '#' ){ int c; while( (c=fgetc(fp)) != '\n' && c != EOF ); continue; }
 			if( !strcmp( key, "mode" ) ) AccMode= val[0];
 			else if( !strcmp( key, "V" ) ) AccV= atof( val );
-			else if( !strcmp( key, "I" ) ) AccI= atof( val );
+			else if( !strcmp( key, "VH" ) ) AccVH= atof( val );
 			else if( !strcmp( key, "theta" ) ) AccTheta= atof( val );
 			else if( !strcmp( key, "B" ) ) AccB= atof( val );
 			else if( !strcmp( key, "start" ) ) AccStart= atof( val );
@@ -72,8 +76,8 @@ void ReadAccParams( void )
 		}
 		fclose( fp );
 	}
-	printf( "加速機: 型=%c  V=%g V  I=%g A  θ=%g 度  B=%g T  区間 %g〜%g mm\n",
-		AccMode, AccV, AccI, AccTheta, AccB, AccStart*1e3, AccEnd*1e3 );
+	printf( "加速機: 型=%c  V=%g V  VH=%g V  θ=%g 度  B=%g T  区間 %g〜%g mm\n",
+		AccMode, AccV, AccVH, AccTheta, AccB, AccStart*1e3, AccEnd*1e3 );
 }
 
 
@@ -93,10 +97,35 @@ void AcceleratorCurrent( void )
 	int i;
 	double uc, B, s, b, a, D, jzz, Eyy, Ezz, jyy, A, p, coef;
 
+	static int warned= 0;
+	double Sa, Sb, jzall= 0.;
+
 	a= tan( AccTheta * Pi / 180. );
+	if( AccMode == 'H' ) a= 0.;
 	A= Channelheight * Channelwidth;   // 流路の断面積 [m^2]
 	Pin= Fz= Wlor= Qjoule= IF= VH= 0.;
 	dtMHD= 1.;
+
+	// ホール型・ダイアゴナル型: 各セルで Ez = jz*(1+β²)/(σD) - βuB/D なので、
+	// ∫Ez dz = VH から、流路全体で同じ jz を求める
+	if( AccMode == 'H' || AccMode == 'D' ){
+		Sa= Sb= 0.;
+		for( i=1; i<=Imax-1; i++ ){
+			if( !InAcc( i ) ) continue;
+			uc= 0.5*( uold[i] + uold[i+1] );
+			B= Bext[i] + Bind[i];
+			s= sigma[i];
+			b= ( ne[i] > 0. ) ? s*B/( ne[i]*ECharge ) : 0.;
+			D= 1. - a*b;
+			if( fabs( D ) < 0.05 ){   // tanθ・β = 1 の付近は式が発散する
+				if( !warned ){ fprintf( stderr, "警告: tanθ×β = %g が1に近いセルがあります (i=%d)。\n", a*b, i ); warned= 1; }
+				D= ( D >= 0. ) ? 0.05 : -0.05;
+			}
+			Sa+= (1.+b*b)/(s*D)*dz;
+			Sb+= b*uc*B/D*dz;
+		}
+		jzall= ( AccVH + Sb ) / Sa;
+	}
 
 	for( i=1; i<=Imax-1; i++ ){
 		jz[i]= 0.;  Ey[i]= 0.;  Ez[i]= 0.;  beta[i]= 0.;
@@ -115,13 +144,9 @@ void AcceleratorCurrent( void )
 			D= 1.;
 		}
 		else{   // 'H' または 'D'
-			if( AccMode == 'H' ) a= 0.;
 			D= 1. - a*b;
-			if( fabs( D ) < 0.05 ){   // tanθ・β = 1 の付近は式が発散する
-				fprintf( stderr, "警告: tanθ×β = %g が1に近すぎます (i=%d)。角度を変えてください。\n", a*b, i );
-				D= ( D >= 0. ) ? 0.05 : -0.05;
-			}
-			jzz= AccI / A;
+			if( fabs( D ) < 0.05 ) D= ( D >= 0. ) ? 0.05 : -0.05;
+			jzz= jzall;
 			Ezz= ( jzz*(1.+b*b)/s - b*uc*B ) / D;
 			Eyy= -a*Ezz;
 			jyy= s*( (Eyy + uc*B) - b*Ezz ) / (1.+b*b);
@@ -135,13 +160,13 @@ void AcceleratorCurrent( void )
 		Fz+= -jyy*B*A*dz;   // 推力 [N]
 		Wlor+= -jyy*B*uc*A*dz;   // ガスを加速する仕事率 [W]
 		Qjoule+= (jyy*jyy + jzz*jzz)/s*A*dz;   // ジュール熱 [W]
-		IF+= fabs( jyy )*Channelwidth*dz;   // ファラデー型: 電極に流れる電流の合計 [A]
-		VH+= -Ezz*dz;   // ホール型・ダイアゴナル型: 両端の電圧 [V]
+		IF+= fabs( jyy )*Channelwidth*dz;   // ファラデー型: 電極に流れる電流の合計 [A]（H, D型は下で上書き）
+		VH+= Ezz*dz;   // 両端の電圧 ∫Ez dz [V]（ホール型・ダイアゴナル型では VH と同じになる）
 
 		// ローレンツ力の項が陽解法で安定に解ける時間刻み（d(力)/du = σB²/D）
 		coef= s*B*B/fabs( D ) / rhoold[i];
 		if( 0.3/coef < dtMHD ) dtMHD= 0.3/coef;
-	}
+	}	if( AccMode == 'H' || AccMode == 'D' ) IF= jzall*A;   // 電源の電流 [A]
 }
 
 
@@ -155,8 +180,8 @@ void OutputAcc( void )
 
 	fp= fopen( "Results_acc.dat", first ? "w" : "a" );
 	if( first ){
-		fprintf( fp, "# mode=%c V=%g I=%g theta=%g B=%g start=%g end=%g\n", AccMode, AccV, AccI, AccTheta, AccB, AccStart, AccEnd );
-		fprintf( fp, "# Time[s]\tu_in[m/s]\tu_out[m/s]\tT_out[K]\tmassflux_out[kg/s]\tP_in[W]\tThrust[N]\tW_lorentz[W]\tQ_joule[W]\tEfficiency\tI_faraday[A]\tV_hall[V]\n" );
+		fprintf( fp, "# mode=%c V=%g VH=%g theta=%g B=%g start=%g end=%g\n", AccMode, AccV, AccVH, AccTheta, AccB, AccStart, AccEnd );
+		fprintf( fp, "# Time[s]\tu_in[m/s]\tu_out[m/s]\tT_out[K]\tmassflux_out[kg/s]\tP_in[W]\tThrust[N]\tW_lorentz[W]\tQ_joule[W]\tEfficiency\tI_electrode[A]\tV_axial[V]\n" );
 		first= 0;
 	}
 	fprintf( fp, "%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\t%e\n",
