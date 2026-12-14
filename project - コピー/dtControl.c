@@ -8,6 +8,7 @@
 extern	double	Gamma;
 extern	double	dt, dz,Cs;
 extern	double	*unew, *Pressure, *rhonew;
+extern	double	dtMHD;   // ローレンツ力の項から決まる時間刻みの上限（Accelerator.c）
 
 
 void dtControl( void )
@@ -21,4 +22,5 @@ void dtControl( void )
 	}
 
 	dt= 0.05 * dz / umax;
+	if( dt > dtMHD ) dt= dtMHD;
 }

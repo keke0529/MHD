@@ -14,13 +14,13 @@
 
 extern	double	*Pressure, *uold;
 extern	double	*rhostar, *Estar;
-extern	double	*sigma;
+extern	double	*sigma, *ne;
 extern  double  *Temp;
 
 // --- 表のデータ ---
 static int    NR, NT;             // 密度の点数, 温度の点数
 static double LR0, DLR, T0, DT;   // log10(密度) の最小値と刻み, 温度の最小値と刻み
-static double *Etab, *Ptab, *Stab;   // 比内部エネルギー [J/kg], 圧力 [Pa], 導電率 [S/m]
+static double *Etab, *Ptab, *Stab, *Ntab;   // 比内部エネルギー [J/kg], 圧力 [Pa], 導電率 [S/m], 電子密度 [m^-3]
 
 #define IDX(ir,it)	((ir)*NT + (it))
 
@@ -44,8 +44,9 @@ void LoadEOSTable( void )
 	Etab= (double*)malloc( N*sizeof(double) );
 	Ptab= (double*)malloc( N*sizeof(double) );
 	Stab= (double*)malloc( N*sizeof(double) );
+	Ntab= (double*)malloc( N*sizeof(double) );
 	for( n=0; n<N; n++ ){
-		if( fscanf( fp, "%lf %lf %lf", &Etab[n], &Ptab[n], &Stab[n] ) != 3 ){
+		if( fscanf( fp, "%lf %lf %lf %lf", &Etab[n], &Ptab[n], &Stab[n], &Ntab[n] ) != 4 ){
 			fprintf( stderr, "%s の読み込みエラー（%d 行目）\n", EOS_TABLE_FILE, n+2 );
 			exit( EXIT_FAILURE );
 		}
@@ -88,7 +89,7 @@ double EosEnergy( double rho, double T )
 
 
 // 密度 rho と比内部エネルギー e から、温度・圧力・導電率を求める
-void EosState( double rho, double e, double *T, double *p, double *sig )
+void EosState( double rho, double e, double *T, double *p, double *sig, double *nel )
 {
 	int ir, it, lo, hi, mid;
 	double w, a, e0, e1;
@@ -121,13 +122,16 @@ void EosState( double rho, double e, double *T, double *p, double *sig )
 	  + w*(1.-a)*Ptab[IDX(ir+1,it)]    + w*a*Ptab[IDX(ir+1,it+1)];
 	*sig= (1.-w)*(1.-a)*Stab[IDX(ir,it)] + (1.-w)*a*Stab[IDX(ir,it+1)]
 	    + w*(1.-a)*Stab[IDX(ir+1,it)]    + w*a*Stab[IDX(ir+1,it+1)];
+	// 電子密度は密度にほぼ比例するので、表の密度と実際の密度の比で補正する
+	*nel= ( (1.-w)*(1.-a)*Ntab[IDX(ir,it)]/pow(10.,LR0+DLR*ir) + (1.-w)*a*Ntab[IDX(ir,it+1)]/pow(10.,LR0+DLR*ir)
+	      + w*(1.-a)*Ntab[IDX(ir+1,it)]/pow(10.,LR0+DLR*(ir+1)) + w*a*Ntab[IDX(ir+1,it+1)]/pow(10.,LR0+DLR*(ir+1)) ) * rho;
 }
 
 
 void EOS( void )
 {
 	int	i;
-	double	U, e, Tg, p, sig;
+	double	U, e, Tg, p, sig, nel;
 
 	for( i=0; i<=Imax; i++ ){
 
@@ -138,11 +142,12 @@ void EOS( void )
 		// --- 比内部エネルギー [J/kg] = 全エネルギー/密度 - 運動エネルギー ---
 		e= Estar[i]/rhostar[i] - 0.5*U*U;
 
-		EosState( rhostar[i], e, &Tg, &p, &sig );
+		EosState( rhostar[i], e, &Tg, &p, &sig, &nel );
 
 		Temp[i]= Tg;   // Static Gas Temperature [K]
 		Pressure[i]= p;   // Pressure [Pa]
 		if( sig < 1.e-6 ) sig= 1.e-6;   // 0 で割らないように下限を設ける
 		sigma[i]= sig;   // Electrical Conductivity [S/m]
+		ne[i]= nel;   // Electron Density [m^-3]
 	}
 }

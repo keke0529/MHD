@@ -129,7 +129,7 @@ def solve_rho(T, rho):
 
 
 def eos_point(T, rho, Qen=5e-19):
-    """(T, rho) での 比内部エネルギー e [J/kg]、圧力 p [Pa]、導電率 σ [S/m]
+    """(T, rho) での 比内部エネルギー e [J/kg]、圧力 p [Pa]、導電率 σ [S/m]、電子密度 ne [m^-3]
 
     e = { 3/2 (1+Z) kT  +  Σ (電離段 z になるまでの電離エネルギーの合計) } / m_Sn
     （励起準位のエネルギーは小さいので省略）
@@ -140,14 +140,14 @@ def eos_point(T, rho, Qen=5e-19):
     eion = sum(fz * sum(CHI[:z]) for z, fz in enumerate(f)) * e  # [J/原子]
     eint = (1.5 * (1.0 + zbar) * kB * T + eion) / M_SN
     sig = conductivity(T, p, Qen)[0]
-    return eint, p, sig
+    return eint, p, sig, ne
 
 
 def write_eos_table(path, Qen):
     """C の EOS.c が読む表を書き出す
 
     1行目: NR NT log10rho_min dlog10rho T_min dT
-    以降  : 密度の番号 ir ごとに、温度の番号 it の順で  e[J/kg] p[Pa] sigma[S/m]
+    以降  : 密度の番号 ir ごとに、温度の番号 it の順で  e[J/kg] p[Pa] sigma[S/m] ne[m^-3]
     """
     lr0, dlr, NR = -9.0, 0.1, 81     # 密度 1e-9 〜 1e-1 kg/m^3
     T0, dT, NT = 1000.0, 100.0, 491  # 温度 1000 〜 50000 K
@@ -156,8 +156,8 @@ def write_eos_table(path, Qen):
         for ir in range(NR):
             rho = 10 ** (lr0 + dlr * ir)
             for it in range(NT):
-                eint, p, sig = eos_point(T0 + dT * it, rho, Qen)
-                fp.write(f"{eint:.6e} {p:.6e} {sig:.6e}\n")
+                eint, p, sig, ne = eos_point(T0 + dT * it, rho, Qen)
+                fp.write(f"{eint:.6e} {p:.6e} {sig:.6e} {ne:.6e}\n")
     print("wrote", path)
 
 

@@ -16,6 +16,7 @@ extern	double	*Temp,*Vis,*Bf;
 extern  double  *Pl;
 extern  double  *Vi;   // V は Variable.h で普通の数値 (double) なので、ここでは確保しない
 extern  double  *R,*I;
+extern	double	*ne, *jz, *Ey, *Ez, *beta;
 
 
 void GetMemory( void )
@@ -52,4 +53,10 @@ void GetMemory( void )
 	
 	R= (double*)calloc( Imax+1, sizeof(double) );
 	I= (double*)calloc( Imax+1, sizeof(double) );
+
+	ne= (double*)calloc( Imax+1, sizeof(double) );
+	jz= (double*)calloc( Imax+1, sizeof(double) );
+	Ey= (double*)calloc( Imax+1, sizeof(double) );
+	Ez= (double*)calloc( Imax+1, sizeof(double) );
+	beta= (double*)calloc( Imax+1, sizeof(double) );
 }

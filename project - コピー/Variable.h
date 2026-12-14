@@ -27,6 +27,10 @@ double	dttotal;
 double	*Bext;   // Magnetic Flux Density applied by External Magnet [T]
 double	*Bind;   // Magnetic Flux Density induced by Discharge Current [T]
 double	*sigma;   // Electrical Conductivity [S/m]
+double	*ne;   // Electron Density [m^-3]（ステップ3で追加）
+double	*jz;   // 流れ方向の電流密度 [A/m^2]（ホール電流）
+double	*Ey, *Ez;   // 電場 [V/m]
+double	*beta;   // ホールパラメータ
 double	*Cv;   // Specific Heat [J/kg-K]
 double	dz;   // Spatial Grid Size [m]
 double	dt;   // Time Step Width [sec]

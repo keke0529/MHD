@@ -56,16 +56,13 @@ void InitialCondition( void )
 		
 		// Magnetic Flux Density [T] applied by External Magnets
 		//Bext[i]= B0 * exp( - pow( zz-ChannelLength/2., 2. ) / pow( ChannelLength, 3. ) );
-		if(i>=900){
-			Bext[i]=1.0;
-		}
-		else{
-			Bext[i]=0.;
-		}
+		// （ステップ3）磁場は加速区間だけにかける。下の SetAccMagnet() で設定する
 		// Magnetic Flux Density [T] induced by Discharge Current
 		Bind[i]= 0.;
 	}
 	
+
+	SetAccMagnet();   // 加速区間に磁場をかける（Accelerator.c）
 
 	// --- Set Initial Condition ---
 	for( i=0; i<=Imax; i++ ){

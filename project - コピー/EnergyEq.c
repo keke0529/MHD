@@ -9,7 +9,7 @@
 
 extern	double	*Enew, *Estar, *Eold;
 extern	double	*uold, *Pressure;
-extern	double	*jy, *sigma;
+extern	double	*jy, *jz, *sigma;
 extern	double	*Bext, *Bind;
 
 // ローレンツ力がガスにする仕事 u・(j×B) [W/m^3]（セル中心の値）
@@ -17,7 +17,7 @@ extern	double	*Bext, *Bind;
 static double LorentzWork( int i )
 {
 	double uc= 0.5*( uold[i] + uold[i+1] );
-	double Bc= 0.5*( Bext[i] + Bind[i] + Bext[i+1] + Bind[i+1] );
+	double Bc= Bext[i] + Bind[i];   // Accelerator.c と同じくセルの値
 	return -jy[i]*Bc*uc;
 }
 extern	double	dt, dz;
@@ -42,7 +42,7 @@ void EnergyEq( void )
 	}
 	
 	// --- Non-Advection Term ---
-	Enew[i]= Estar[i] + dt*jy[i]*jy[i]/sigma[i] + dt*LorentzWork( i ) - dt/dz*(Eold[i]+Pressure[i])*(uold[i+1]-uold[i]);
+	Enew[i]= Estar[i] + dt*(jy[i]*jy[i]+jz[i]*jz[i])/sigma[i] + dt*LorentzWork( i ) - dt/dz*(Eold[i]+Pressure[i])*(uold[i+1]-uold[i]);
 	
 
 	for( i=2; i<=Imax-3; i++ ){
@@ -78,7 +78,7 @@ void EnergyEq( void )
 		
 		
 		// --- Non-Advection Term ---
-		Enew[i]= Estar[i] + dt*jy[i]*jy[i]/sigma[i] + dt*LorentzWork( i ) - dt/dz*(Eold[i]+Pressure[i])*(uold[i+1]-uold[i]);
+		Enew[i]= Estar[i] + dt*(jy[i]*jy[i]+jz[i]*jz[i])/sigma[i] + dt*LorentzWork( i ) - dt/dz*(Eold[i]+Pressure[i])*(uold[i+1]-uold[i]);
 	}
 	
 	
@@ -94,6 +94,6 @@ void EnergyEq( void )
 	}
 
 	// --- Non-Advection Term ---
-	Enew[i]= Estar[i] + dt*jy[i]*jy[i]/sigma[i] + dt*LorentzWork( i ) - dt/dz*(Eold[i]+Pressure[i])*(uold[i+1]-uold[i]);
+	Enew[i]= Estar[i] + dt*(jy[i]*jy[i]+jz[i]*jz[i])/sigma[i] + dt*LorentzWork( i ) - dt/dz*(Eold[i]+Pressure[i])*(uold[i+1]-uold[i]);
 
 }

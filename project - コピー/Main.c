@@ -22,6 +22,10 @@ extern	void	VoltageDensity( void );
 extern	void	InducedMagneticFlux( void );
 extern	void	Shift( void );
 extern	void	FreeMemory( void );
+extern	void	ReadAccParams( void );
+extern	void	AcceleratorCurrent( void );
+extern	void	OutputAcc( void );
+extern	void	OutputAccProfile( void );
 //extern  void    Loss(void);
  
 
@@ -30,13 +34,15 @@ int main( int argc, char *argv[] )
 	long long	n=0;   // Nmax が int に収まらないので long long
 	double	NextOutputTime= 0.;
 	GetMemory();   // Memory Allocation
+	ReadAccParams();   // 加速機の条件を acc_params.txt から読む
 
 	Time= 0.0;
 
 	InitialCondition();   // Initial Condition Set
 	Output();   // Output of Initial Condition to File
-	Output2();   // Output of Initial Condition to File
+	if( USE_OUTPUT2 ) Output2();   // Output of Initial Condition to File
 	CurrentDensity();   // Applied Current Density
+	AcceleratorCurrent();   // 加速機の電流
 	VoltageDensity();
 
 
@@ -49,6 +55,7 @@ int main( int argc, char *argv[] )
 
 		
 		CurrentDensity();   // Applied Current Density
+		AcceleratorCurrent();   // 加速機の電流（ホール効果を含む）
 		//InducedMagneticFlux();   // Magnetic Flux Density Induced by Discharge Current
 		
 //		Loss();
@@ -64,7 +71,8 @@ int main( int argc, char *argv[] )
 		if( Time >= NextOutputTime ){
 			printf( "%lld\t%e\t%e\t%e\t%e\t%e\t%e\n", n, Time, dt, uold[Imax], Vi[Imax], Temp[Imax], sqrt( Gamma*Pressure[Imax]/rhonew[Imax] ));
 			Output();
-			Output2();
+			if( USE_OUTPUT2 ) Output2();
+			OutputAcc();
 			NextOutputTime += OutputStep;
 		}
 
@@ -72,7 +80,8 @@ int main( int argc, char *argv[] )
 	}
 
 	Output();
-	Output2(); // --- Output Calculation Result ---
+	if( USE_OUTPUT2 ) Output2(); // --- Output Calculation Result ---
+	OutputAccProfile();   // 最後の分布
 
 	FreeMemory();
 

@@ -21,7 +21,9 @@
 #define ProtonMass      1.6726e-27     /* --- Atomic Mass Unit [kg] --- */
 #define kB      1.3807e-23      // Boltzmann Constant [J/K]
 
+#ifndef EndTime
 #define EndTime 1000.e-6	// Calculation End Time [sec]（スズ 1000m/s では流路100mmを0.1msで通過するので1msで十分。空気のときは10ms）
+#endif
 
 #define	I0	(-1.2e3)	// Peak Current applied by Discharge [kA]
 #define	DischargeStart	0.	// Beginning Time of Discharge [sec]
@@ -54,7 +56,16 @@
 //   1: 流す（空気の計算と同じ。電流値は大気圧の空気用なので、スズでは極端な加熱になる）
 #define	USE_DISCHARGE	0
 
+// 流路全体の分布 Results2_2.dat を出力するか（大きなファイルになる）
+//   コンパイル時に -DUSE_OUTPUT2=0 で止められる
+#ifndef USE_OUTPUT2
+#define	USE_OUTPUT2	1
+#endif
+
+// Accelerator.c の関数
+extern	void	SetAccMagnet( void );
+
 // EOS.c の関数
 extern	void	LoadEOSTable( void );
 extern	double	EosEnergy( double rho, double T );
-extern	void	EosState( double rho, double e, double *T, double *p, double *sig );
+extern	void	EosState( double rho, double e, double *T, double *p, double *sig, double *nel );
