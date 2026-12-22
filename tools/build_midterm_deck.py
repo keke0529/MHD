@@ -50,6 +50,28 @@ def textbox(slide, x, y, w, h, lines, size=20, color=BLACK, space=6, align=None,
     return tb
 
 
+def formula(slide, x, y, w, h, spec, size=24, color=BLACK, bold=False):
+    """_{..} を下付き、^{..} を上付きにして数式を書く"""
+    tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    tf = tb.text_frame
+    tf.word_wrap = True
+    tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+    par = tf.paragraphs[0]
+    par.alignment = PP_ALIGN.LEFT
+    for m in re.finditer(r"([_^])\{([^}]*)\}|([^_^]+)", spec):
+        r = par.add_run()
+        r.font.size = Pt(size)
+        r.font.bold = bold
+        r.font.color.rgb = color
+        r.font.name = "Cambria Math"
+        if m.group(3) is not None:
+            r.text = m.group(3)
+        else:
+            r.text = m.group(2)
+            r.font._element.set("baseline", "-25000" if m.group(1) == "_" else "30000")
+    return tb
+
+
 def new_slide(title, notes, layout="タイトルのみ"):
     s = p.slides.add_slide(LAY[layout])
     s.shapes.title.text = title
@@ -196,6 +218,52 @@ table(s, 0.9, 3.35, 11.6, [
 textbox(s, 0.9, 5.75, 11.8, 0.9, [
     "共通：B = 1 T、加速区間 20 mm、計算時間 0.3 ms、格子数 2000（流路100 mmを分割）"],
     size=15, color=GRAY)
+
+# ---------------------------------------------------------------- 効率の求め方
+s = new_slide("効率の求め方", (
+    "（約40秒）効率の求め方です。どの量も、体積あたりの量を加速区間全体で足し合わせて求めています。"
+    "プラズマを押す力は、電流と磁場によるローレンツ力 j_y B です。これに速さ u をかけたものが、プラズマを押す仕事率 W です。"
+    "電源から入れた電力 P は j・E で、回路でいう電圧×電流を体積あたりにしたものです。"
+    "残りはジュール熱 Q、回路でいう I²R になり、P = W + Q がつり合います。効率は W ÷ P です。"
+    "右のグラフのように、ダイアゴナル型はジュール熱がとても小さいため、効率が高くなっています。"))
+rows = [
+    ("プラズマを押す力", "F = ∫ j_{y} B · A dz", "フレミングの左手の法則（ローレンツ力）"),
+    ("押す仕事率", "W = ∫ j_{y} B u · A dz", "力 × 速さ"),
+    ("電源からの電力", "P = ∫ ( j_{y} E_{y} + j_{z} E_{z} ) · A dz", "電圧 × 電流 の体積あたり版"),
+    ("ジュール熱（損失）", "Q = ∫ ( j_{y}^{2} + j_{z}^{2} ) / σ · A dz", "回路でいう I^{2}R"),
+]
+for k, (name, eq, cap) in enumerate(rows):
+    yy = 1.95 + k * 0.95
+    lab = box(s, MSO_SHAPE.ROUNDED_RECTANGLE, 0.6, yy + 0.12, 2.3, 0.6, fill=HEAD)
+    textbox(s, 0.6, yy + 0.12, 2.3, 0.6, [name], size=15, color=RGBColor(0xFF, 0xFF, 0xFF),
+            space=0, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    formula(s, 3.05, yy, 4.6, 0.55, eq, size=22)
+    formula(s, 3.1, yy + 0.5, 4.6, 0.38, cap, size=13, color=GRAY)
+eff = box(s, MSO_SHAPE.ROUNDED_RECTANGLE, 0.6, 5.85, 6.9, 0.8, fill=RGBColor(0xFF, 0xF4, 0xE5))
+tb = textbox(s, 0.6, 5.85, 6.9, 0.8, ["効率 η ＝ W ÷ P　　（ P ＝ W ＋ Q ）"], size=22,
+             space=0, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+tb.text_frame.paragraphs[0].runs[0].font.bold = True
+
+# 右側：電力の行き先（帯グラフ）
+textbox(s, 8.0, 1.95, 5.0, 0.5, ["電源から入れた電力の行き先"], size=18, space=0)
+BW, BX = 4.8, 8.0
+WCOL, QCOL = RGBColor(0x25, 0x7D, 0xE0), RGBColor(0xC8, 0xC8, 0xC8)
+for k, (name, P, W, Q) in enumerate([("ファラデー 40 V", 3.565, 3.115, 0.450),
+                                     ("ダイアゴナル 85°", 6.094, 6.018, 0.076)]):
+    yy = 2.75 + k * 1.45
+    textbox(s, BX, yy, BW, 0.4, [f"{name}　（P = {P:.1f} W）"], size=15, space=0)
+    ww = BW * W / P
+    box(s, MSO_SHAPE.RECTANGLE, BX, yy + 0.45, ww, 0.5, fill=WCOL)
+    box(s, MSO_SHAPE.RECTANGLE, BX + ww + 0.03, yy + 0.45, max(BW - ww - 0.03, 0.04), 0.5, fill=QCOL)
+    textbox(s, BX + 0.05, yy + 0.45, ww, 0.5, [f"仕事率 W {100 * W / P:.0f} %"], size=15,
+            color=RGBColor(0xFF, 0xFF, 0xFF), space=0, anchor=MSO_ANCHOR.MIDDLE)
+    textbox(s, BX, yy + 0.95, BW, 0.4, [f"ジュール熱 Q {100 * Q / P:.0f} %"], size=13, color=GRAY,
+            space=0, align=PP_ALIGN.RIGHT)
+textbox(s, 8.0, 5.6, 5.0, 0.8, [
+    "A：流路の断面積（20 mm × 20 mm）",
+    "∫ … dz：加速区間（40〜60 mm）で足し合わせ",
+], size=13, color=GRAY, space=1)
+formula(s, 8.0, 6.12, 5.0, 0.35, "j_{z}（流れ方向の電流）はダイアゴナル型のみ", size=13, color=GRAY)
 
 # ---------------------------------------------------------------- 結果1
 s = new_slide("結果①　出口速度の時間変化", (
