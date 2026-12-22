@@ -2,7 +2,7 @@
 中間発表スライド用の図を作るスクリプト
 
 使い方:
-    python3 make_slide_figs.py 計算結果フォルダの親 出力フォルダ
+    python3 make_slide_figs.py 計算結果フォルダの親 出力フォルダ [1msの結果フォルダの親]
 
 計算結果フォルダの親には F40_2000, D85_2000 など
 (Results_acc.dat / profile_acc.dat が入ったフォルダ) がある前提。
@@ -11,7 +11,7 @@
     fig_sigma.png   スズの導電率と温度（Saha の式から）
     fig_exit.png    出口速度の時間推移（ファラデー 40 V と ダイアゴナル 85°）
     fig_inside.png  加速区間の中の速度分布（最終状態）
-    fig_eff.png     効率の比較
+    fig_steady.png  0.3 ms と 1 ms の速度分布の比較（3つ目の引数があるとき）
 """
 import os
 import sys
@@ -100,12 +100,38 @@ def fig_inside(root, out):
     plt.close(fig)
 
 
+def fig_steady(root, longroot, out):
+    """0.3 ms と 1 ms の速度分布を重ねて、定常かどうかを確かめる図"""
+    fig, ax = plt.subplots(figsize=(7.6, 4.6), dpi=200)
+    ax.axvspan(40, 60, color="#f1f1f1", zorder=0)
+    ax.text(50, 2650, "加速区間", ha="center", color=TEXT2, fontsize=13)
+    for case, c, lab in [("F40", BLUE, "ファラデー型"), ("D85", ORANGE, "ダイアゴナル型")]:
+        for folder, ls, tlab in [(os.path.join(root, case + "_2000"), "--", "0.3 ms"),
+                                 (os.path.join(longroot, case), "-", "1 ms")]:
+            a = np.loadtxt(os.path.join(folder, "profile_acc.dat"), comments="#")
+            ax.plot(a[:, 0] * 1e3, a[:, 1], color=c, lw=2.2, ls=ls, label=f"{lab}（{tlab}）")
+    ax.annotate("上流だけ少し変化\n（圧力の波がさかのぼる）", (25, 1130), (5, 1600), fontsize=12,
+                arrowprops=dict(arrowstyle="->", color=TEXT2))
+    ax.annotate("加速区間・出口は\nほぼ同じ", (75, 2430), (66, 1750), fontsize=12,
+                arrowprops=dict(arrowstyle="->", color=TEXT2))
+    ax.set_xlabel("流れ方向の位置 z [mm]")
+    ax.set_ylabel("速度 [m/s]")
+    ax.set_xlim(0, 100)
+    ax.set_ylim(800, 2800)
+    ax.legend(loc="lower right", frameon=False, fontsize=11)
+    fig.tight_layout()
+    fig.savefig(out)
+    plt.close(fig)
+
+
 def main():
     root, outdir = sys.argv[1], sys.argv[2]
     os.makedirs(outdir, exist_ok=True)
     fig_sigma(os.path.join(outdir, "fig_sigma.png"))
     fig_exit(root, os.path.join(outdir, "fig_exit.png"))
     fig_inside(root, os.path.join(outdir, "fig_inside.png"))
+    if len(sys.argv) > 3:   # 1 ms まで計算した結果のフォルダの親（F40, D85）
+        fig_steady(root, sys.argv[3], os.path.join(outdir, "fig_steady.png"))
 
 
 if __name__ == "__main__":
