@@ -16,7 +16,7 @@
 ・座標の取り方（$z$：流れ方向、$y$：電極間方向、$x$：磁場の方向）\\
 ・磁場は加速区間の中だけ一様に1 T、外は0とした（理想化。考察で触れる）}
 
-\begin{figure}[tbp]
+\begin{figure}[H]
   \centering
   \begin{tikzpicture}[x=1.0mm,y=1.0mm,>={Stealth[length=2.2mm]}]
     % 流路
@@ -57,7 +57,7 @@
   \label{fig:model}
 \end{figure}
 
-\begin{table}[tbp]
+\begin{table}[H]
   \centering
   \caption{流路と加速区間の寸法}
   \label{tab:geometry}
@@ -85,14 +85,14 @@
 電子密度は約 \SI{5.0e19}{m^{-3}}、導電率は約 \SI{1.4e3}{S/m}\\
 ・計算に使った物性値と流入条件を表\ref{tab:inflow}に示す}
 
-\begin{figure}[tbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.8\linewidth]{figures/fig_sigma.pdf}
   \caption{Sahaの式から求めたスズプラズマの導電率と温度の関係}
   \label{fig:sigma}
 \end{figure}
 
-\begin{table}[tbp]
+\begin{table}[H]
   \centering
   \caption{スズの物性値と流入条件（基準条件．電離エネルギーは文献\cite{nist}による）}
   \label{tab:inflow}
@@ -147,7 +147,7 @@ Sahaの式による状態方程式の表、ホール効果を含むオームの�
 条件を変えた計算（スイープ）は格子数1000で行った\\
 ・計算時間（シミュレーション内の時間）は 0.3 ms とした}
 
-\begin{table}[tbp]
+\begin{table}[H]
   \centering
   \caption{計算条件}
   \label{tab:cases}
@@ -173,7 +173,7 @@ Sahaの式による状態方程式の表、ホール効果を含むオームの�
 \subsection{使用したソフトウェア}
 \kaku{表\ref{tab:software}を参照して1文。}
 
-\begin{table}[tbp]
+\begin{table}[H]
   \centering
   \caption{使用したソフトウェア}
   \label{tab:software}

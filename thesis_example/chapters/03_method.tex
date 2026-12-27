@@ -16,7 +16,7 @@
 スズプラズマは左端から流入し，右端の出口における速度と，加速区間全体での効率を評価した．
 座標は，流れの方向を $z$，電極間の方向を $y$，磁場の方向を $x$（紙面の奥向き）とした．
 
-\begin{figure}[tbp]
+\begin{figure}[H]
   \centering
   \begin{tikzpicture}[x=1.0mm,y=1.0mm,>={Stealth[length=2.2mm]}]
     % 流路
@@ -57,7 +57,7 @@
   \label{fig:model}
 \end{figure}
 
-\begin{table}[tbp]
+\begin{table}[H]
   \centering
   \caption{流路と加速区間の寸法}
   \label{tab:geometry}
@@ -86,14 +86,14 @@
 基準条件では，スズの約99 \%が1価に電離しており，電子密度は \SI{5.0e19}{m^{-3}}，導電率は \SI{1.4e3}{S/m} であった．
 計算に用いた物性値と流入条件を表\ref{tab:inflow}に示す．
 
-\begin{figure}[tbp]
+\begin{figure}[H]
   \centering
   \includegraphics[width=0.8\linewidth]{figures/fig_sigma.pdf}
   \caption{Sahaの式から求めたスズプラズマの導電率と温度の関係}
   \label{fig:sigma}
 \end{figure}
 
-\begin{table}[tbp]
+\begin{table}[H]
   \centering
   \caption{スズの物性値と流入条件（基準条件．電離エネルギーは文献\cite{nist}による）}
   \label{tab:inflow}
@@ -145,7 +145,7 @@
 主な比較には格子数2000（格子幅 \SI{50}{\micro m}）を用い，条件を変えた計算には格子数1000（格子幅 \SI{100}{\micro m}）を用いた．
 計算する時間は \SI{0.3}{ms} とした．
 
-\begin{table}[tbp]
+\begin{table}[H]
   \centering
   \caption{計算条件}
   \label{tab:cases}
@@ -172,7 +172,7 @@
 \subsection{使用したソフトウェア}
 使用したソフトウェアとそのバージョンを表\ref{tab:software}に示す．
 
-\begin{table}[tbp]
+\begin{table}[H]
   \centering
   \caption{使用したソフトウェア}
   \label{tab:software}
