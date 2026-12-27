@@ -1,0 +1,85 @@
+%% ============================================================
+%%  卒業論文（練習版）  MHD加速機によるスズプラズマ排出の数値解析
+%%  コンパイル: upLaTeX + dvipdfmx（latexmk なら .latexmkrc の設定で自動）
+%% ============================================================
+\documentclass[a4paper,11pt,uplatex,dvipdfmx]{jsarticle}
+
+\usepackage{amsmath,amssymb}
+\usepackage{bm}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}      % 表の罫線（\toprule など）
+\usepackage{siunitx}       % 数値と単位：\SI{10}{\kilo\hertz} → 10 kHz（単位は自動で立体）
+\sisetup{range-phrase={〜}, range-units=single}   % \SIrange{30}{80}{V} → 30〜80 V
+\usepackage{tikz}          % 計算モデルの図
+\usetikzlibrary{arrows.meta,patterns}
+\usepackage[hyphens]{url}
+
+%% ---- 図表番号を「図1」「表1」のような通し番号にする（ガイド：どちらかに統一）----
+%% jsarticle の標準で通し番号になる。章ごと（図3.1）にしたい場合は次の2行を有効にする
+% \numberwithin{figure}{section}
+% \numberwithin{table}{section}
+\numberwithin{equation}{section}   % 式番号は (2.1) のように章ごと
+
+%% ---- 書きかけの目印（赤枠）。\kaku{...} が残っているところはまだ書いていない場所 ----
+%% 提出前に \newif の行を \showtodofalse にすると赤枠がすべて消える（消し忘れの確認にも使える）
+\newif\ifshowtodo \showtodotrue
+\newcommand{\kaku}[1]{\ifshowtodo\par\noindent
+  \fcolorbox{red}{white}{\parbox{0.96\linewidth}{\small\color{red}【ここに書く】#1}}\par\fi}
+
+%% ---- よく使う記号 ----
+\newcommand{\diff}{\mathrm{d}}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\kB}{k_{\mathrm{B}}}
+\newcommand{\me}{m_{\mathrm{e}}}
+\newcommand{\nel}{n_{\mathrm{e}}}   % \ne は「≠」で使われているので別名
+
+\begin{document}
+
+%% ---------------- 表紙 ----------------
+\begin{titlepage}
+  \centering
+  \vspace*{30mm}
+  {\Large 令和○年度　卒業論文\par}
+  \vspace{20mm}
+  {\LARGE\bfseries BEUV光源のデブリ対策に向けた\\[2mm]
+   MHD加速機によるスズプラズマ排出の数値解析\par}
+  \vspace{40mm}
+  {\large ○○大学　○○学部　○○学科\par}
+  \vspace{5mm}
+  {\large ○○研究室\par}
+  \vspace{5mm}
+  {\large 学籍番号　○○○○○○　氏名　○○　○○\par}
+  \vspace{10mm}
+  {\large 指導教員　○○　○○\par}
+  \vfill
+  {\large 提出日　○○○○年○月○日\par}
+\end{titlepage}
+
+%% ---------------- 要旨（日本語・英語）----------------
+\input{chapters/00_abstract}
+
+%% ---------------- 目次 ----------------
+\tableofcontents
+\clearpage
+
+%% ---------------- 本文 ----------------
+\input{chapters/01_introduction}
+\input{chapters/02_theory}
+\input{chapters/03_method}
+\input{chapters/04_results}
+\input{chapters/05_discussion}
+\input{chapters/06_conclusion}
+
+%% ---------------- 謝辞（書く場合は参考文献の前）----------------
+\input{chapters/07_acknowledgments}
+
+%% ---------------- 参考文献 ----------------
+\input{chapters/08_references}
+
+%% ---------------- 付録 ----------------
+\appendix
+\renewcommand{\theequation}{\Alph{section}.\arabic{equation}}   % 付録の式番号を (A.1) の形に
+\input{chapters/09_appendix}
+
+\end{document}
