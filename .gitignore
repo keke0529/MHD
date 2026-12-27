@@ -5,3 +5,4 @@ __pycache__/
 # ビルドしたプログラム（ソースから作り直せる）
 mhd
 *.o
+thesis_skeleton.zip
