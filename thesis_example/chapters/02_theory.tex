@@ -1,0 +1,172 @@
+%% 第2章 理論（参考例）
+\section{MHD加速の原理と基礎方程式}
+
+本章では，第1章で述べた目的のうち，スズプラズマの導電率の求め方と，MHD加速機の性能を計算するための基礎方程式を示す．
+座標は，流れの方向を $z$，電極間の方向を $y$，磁場の方向を $x$ とする（第3章の図\ref{fig:model}を参照）．
+
+\subsection{MHD加速の原理}
+導電性の流体に電流を流し，それと直交する磁場を加えると，流体には式(\ref{eq:lorentz})のローレンツ力が働く\cite{sutton}．
+\begin{equation}
+  \bm{f} = \bm{j} \times \bm{B}
+  \label{eq:lorentz}
+\end{equation}
+ここで，$\bm{f}$ は体積あたりのローレンツ力 [N/m$^3$]，$\bm{j}$ は電流密度 [A/m$^2$]，$\bm{B}$ は磁束密度 [T] である．
+この力の向きを流れの向きに一致させると，流体は加速される．
+流体が速さ $u$ [m/s] で磁場を横切ると，流体の中には起電力 $\bm{u}\times\bm{B}$ が生じる．
+加速機ではこの起電力に逆らって電源から電流を流すため，流体が速くなるほど流れる電流は小さくなり，
+流体の速さは電界の強さ $E$ [V/m] と磁束密度の比 $E/B$ に近づく．
+これは，直流モーターの回転が速くなるほど逆起電力が大きくなり，電流が減るのと同じ関係である．
+
+\subsection{スズプラズマの電離と導電率}
+\subsubsection{Sahaの式}
+プラズマが電流を流せるのは，原子が電離して自由な電子が生じるためである．
+熱平衡状態にある気体の電離の割合は，式(\ref{eq:saha})のSahaの式で与えられる\cite{saha}．
+本研究では，スズの中性原子から4価イオンまで（Sn，Sn$^{+}$，…，Sn$^{4+}$）を考えた．
+\begin{equation}
+  \frac{\nel\, n_{z+1}}{n_{z}}
+  = \frac{2 U_{z+1}}{U_{z}}
+    \left( \frac{2\pi \me \kB T}{h^{2}} \right)^{3/2}
+    \exp\!\left( -\frac{\chi_{z}}{\kB T} \right)
+  \qquad (z = 0, 1, 2, 3)
+  \label{eq:saha}
+\end{equation}
+ここで，$\nel$ は電子密度 [m$^{-3}$]，$n_{z}$ は $z$ 価のイオンの数密度 [m$^{-3}$]（$z = 0$ は中性原子），
+$U_{z}$ は分配関数，$\me$ は電子の質量 [kg]，$\kB$ はボルツマン定数 [J/K]，$T$ は温度 [K]，$h$ はプランク定数 [J$\cdot$s]，
+$\chi_{z}$ は $z$ 価から $z+1$ 価への電離エネルギー [J] である．
+式(\ref{eq:saha})を，電気的に中性である条件 $\nel = \sum_{z} z\, n_{z}$ と連立させて，電子密度と各イオンの割合を求めた．
+
+\subsubsection{導電率}
+電子は，イオンや中性原子と衝突しながら電界の向きに移動する．
+本研究では，電子とイオンの衝突による導電率 $\sigma_{\mathrm{ei}}$ と，電子と中性原子の衝突による導電率 $\sigma_{\mathrm{en}}$ を，
+抵抗の直列接続と同じ形の式(\ref{eq:sigma})で合成した．
+\begin{equation}
+  \frac{1}{\sigma} = \frac{1}{\sigma_{\mathrm{ei}}} + \frac{1}{\sigma_{\mathrm{en}}}
+  \label{eq:sigma}
+\end{equation}
+ここで，$\sigma$ は導電率 [S/m] である．
+$\sigma_{\mathrm{ei}}$ には式(\ref{eq:spitzer})のSpitzerの式を用いた\cite{spitzer,nrl}．
+\begin{equation}
+  \sigma_{\mathrm{ei}} = \frac{T_{\mathrm{eV}}^{3/2}}{5.2\times 10^{-5}\, Z \ln\Lambda},
+  \qquad
+  T_{\mathrm{eV}} = \frac{\kB T}{e}
+  \label{eq:spitzer}
+\end{equation}
+ここで，$T_{\mathrm{eV}}$ は温度を電子ボルト単位で表した値，$Z$ は実効的なイオンの価数，$\ln\Lambda$ はクーロン対数，$e$ は電気素量 [C] である．
+係数 $5.2\times 10^{-5}$ は，$T_{\mathrm{eV}}$ を電子ボルト単位で表したときに $\sigma_{\mathrm{ei}}$ が [S/m] となるように定めた値である．
+$\sigma_{\mathrm{en}}$ は式(\ref{eq:sigma_en})で求めた．
+\begin{equation}
+  \sigma_{\mathrm{en}} = \frac{\nel e^{2}}{\me \nu_{\mathrm{en}}},
+  \qquad
+  \nu_{\mathrm{en}} = n_{0} Q_{\mathrm{en}} \bar{v}_{\mathrm{e}},
+  \qquad
+  \bar{v}_{\mathrm{e}} = \sqrt{\frac{8 \kB T}{\pi \me}}
+  \label{eq:sigma_en}
+\end{equation}
+ここで，$\nu_{\mathrm{en}}$ は電子と中性原子の衝突頻度 [s$^{-1}$]，$n_{0}$ は中性原子の数密度 [m$^{-3}$]，
+$Q_{\mathrm{en}}$ は電子と中性原子の衝突断面積 [m$^{2}$]，$\bar{v}_{\mathrm{e}}$ は電子の平均の速さ [m/s] である．
+$Q_{\mathrm{en}}$ には $\SI{5e-19}{m^2}$ を仮定した．
+
+\subsection{流れの基礎方程式}
+本研究では，流れの方向（$z$ 方向）の変化だけを考える1次元の計算を行った．
+流れは，質量，運動量，エネルギーの保存則である式(\ref{eq:mass})〜(\ref{eq:energy})で表される．
+粘性と熱伝導は無視した．
+\begin{align}
+  &\pd{\rho}{t} + \pd{(\rho u)}{z} = 0
+  \label{eq:mass}\\
+  &\rho\left( \pd{u}{t} + u\pd{u}{z} \right) = -\pd{p}{z} - j_{y} B
+  \label{eq:momentum}\\
+  &\pd{E_{\mathrm{t}}}{t} + \pd{}{z}\bigl\{ (E_{\mathrm{t}} + p)\, u \bigr\}
+    = -j_{y} B u + \frac{j_{y}^{2} + j_{z}^{2}}{\sigma},
+  \qquad
+  E_{\mathrm{t}} = \rho\left( e + \frac{u^{2}}{2} \right)
+  \label{eq:energy}
+\end{align}
+ここで，$\rho$ は密度 [kg/m$^3$]，$t$ は時間 [s]，$p$ は圧力 [Pa]，$j_{y}$ と $j_{z}$ は電流密度の $y$ 成分と $z$ 成分 [A/m$^2$]，
+$B$ は $x$ 方向の磁束密度 [T]，$E_{\mathrm{t}}$ は体積あたりの全エネルギー [J/m$^3$]，$e$ は質量あたりの内部エネルギー [J/kg] である．
+本研究の座標では，ローレンツ力の流れ方向の成分は $-j_{y}B$ となる．
+式(\ref{eq:energy})の右辺第1項はローレンツ力が流体にする仕事，第2項はジュール熱を表す．
+これらの項によって，流れの式は次節の電流の式と結び付いている．
+
+式(\ref{eq:mass})〜(\ref{eq:energy})を解くには，圧力，温度，導電率，電子密度を密度と内部エネルギーから求める必要がある．
+本研究では，式(\ref{eq:saha})〜(\ref{eq:sigma_en})をあらかじめ計算して表を作成し，その表から式(\ref{eq:eos})の関係を求めた．
+内部エネルギー $e$ には，電離に使われたエネルギーも含めた．
+\begin{equation}
+  (p,\ T,\ \sigma,\ \nel) = F(\rho,\ e)
+  \label{eq:eos}
+\end{equation}
+
+\subsection{一般化オームの法則とホール効果}
+磁場の中では，電子はローレンツ力によって進路を曲げられる．
+そのため電流は電界の向きだけでなく，電界と磁場の両方に直交する向きにも流れる．
+これをホール効果と呼ぶ．
+ホール効果を含めた電流と電界の関係は，式(\ref{eq:ohm})の一般化オームの法則で表される\cite{sutton}．
+\begin{equation}
+  \bm{j} + \frac{\beta}{B}\, \bm{j}\times\bm{B} = \sigma\left( \bm{E} + \bm{u}\times\bm{B} \right)
+  \label{eq:ohm}
+\end{equation}
+\begin{equation}
+  \beta = \frac{\sigma B}{\nel e}
+  \label{eq:beta}
+\end{equation}
+ここで，$\bm{E}$ は電界 [V/m]，$\beta$ はホールパラメータである．
+$\beta$ は，電子が衝突するまでの間に磁場によってどれだけ曲げられるかを表し，値が大きいほどホール効果が強い．
+式(\ref{eq:ohm})を成分で書くと，式(\ref{eq:jy})，(\ref{eq:jz})となる．
+\begin{align}
+  j_{y} &= \frac{\sigma}{1+\beta^{2}}\Bigl\{ (E_{y} + uB) - \beta E_{z} \Bigr\}
+  \label{eq:jy}\\
+  j_{z} &= \frac{\sigma}{1+\beta^{2}}\Bigl\{ E_{z} + \beta (E_{y} + uB) \Bigr\}
+  \label{eq:jz}
+\end{align}
+ここで，$E_{y}$ と $E_{z}$ は電界の $y$ 成分と $z$ 成分 [V/m] である．
+電流が作る磁場は外部から加える磁場に比べて小さいとして無視し，$B$ は外部磁場の値とした．
+
+\subsection{電極配置と電気的な条件}
+MHD加速機の電極配置には，ファラデー型，ホール型，ダイアゴナル型がある\cite{rosa}．
+ファラデー型は，向かい合う電極の対ごとに電源を接続する配置である．
+ホール型は，向かい合う電極を短絡し，流路の両端の間に電圧を加える配置である．
+ダイアゴナル型は，ホール型の短絡を斜めの電極どうしで行う配置であり，接続する角度によって性能を調整できる．
+計算では，それぞれの配置を電界と電流に対する条件として表した．
+
+ファラデー型では，流れ方向の電流は流れず，電極間の電界は電源の電圧で決まる．
+\begin{equation}
+  j_{z} = 0, \qquad E_{y} = -\frac{V}{h}
+  \label{eq:faraday}
+\end{equation}
+ここで，$V$ は電極の対あたりの電圧 [V]，$h$ は電極間の距離 [m] である．
+
+ダイアゴナル型では，斜めに短絡した電極どうしが同じ電位になるため，電界は式(\ref{eq:diagonal})の条件を満たす．
+\begin{equation}
+  E_{y} = -\tan\theta \cdot E_{z}, \qquad \int_{z_{1}}^{z_{2}} E_{z}\, \diff z = V_{\mathrm{H}}
+  \label{eq:diagonal}
+\end{equation}
+ここで，$\theta$ は短絡した電極どうしを結ぶ線と $y$ 軸のなす角度（接続角度）[°]，$V_{\mathrm{H}}$ は加速区間の両端の電圧 [V]，
+$z_{1}$ と $z_{2}$ は加速区間の始まりと終わりの位置 [m] である．
+電流の連続性から $j_{z}$ は加速区間の中で一様となり，その値は式(\ref{eq:diagonal})の電圧の条件を満たすように決めた．
+ホール型は，ダイアゴナル型で $\theta = 0$ とした場合にあたる．
+
+\subsection{効率の定義}
+加速区間全体での推力 $F$ [N]，ローレンツ力が流体にする仕事率 $W$ [W]，電源から投入した電力 $P$ [W]，ジュール熱 $Q$ [W] を，
+式(\ref{eq:F})〜(\ref{eq:Q})で求めた．
+\begin{align}
+  F &= -\int_{z_{1}}^{z_{2}} j_{y} B\, A\, \diff z
+  \label{eq:F}\\
+  W &= -\int_{z_{1}}^{z_{2}} j_{y} B u\, A\, \diff z
+  \label{eq:W}\\
+  P &= \int_{z_{1}}^{z_{2}} \bigl( j_{y} E_{y} + j_{z} E_{z} \bigr) A\, \diff z
+  \label{eq:P}\\
+  Q &= \int_{z_{1}}^{z_{2}} \frac{j_{y}^{2} + j_{z}^{2}}{\sigma}\, A\, \diff z
+  \label{eq:Q}
+\end{align}
+ここで，$A$ は流路の断面積 [m$^2$] である．
+投入電力は仕事率とジュール熱に分かれ，式(\ref{eq:balance})が成り立つ（導出は付録Cに示す）．
+\begin{equation}
+  P = W + Q
+  \label{eq:balance}
+\end{equation}
+本研究では，効率 $\eta$ を式(\ref{eq:eta})で定義した．
+\begin{equation}
+  \eta = \frac{W}{P}
+  \label{eq:eta}
+\end{equation}
+この効率は，投入電力のうちジュール熱にならずに流体の加速に使われた割合を表す．
+電極での電圧降下や放射などの損失は含まない．

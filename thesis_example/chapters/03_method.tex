@@ -1,0 +1,189 @@
+%% ============================================================
+%%  第3章 シミュレーション方法
+%%  ガイド：他の人が読んで同じ計算を再現できることが基準。
+%%          システム構成図、パラメータ表と計算条件、ソフトウェアの名前とバージョン、
+%%          解析の刻み幅、評価指標の定義。
+%%  ★ 表と図は用意した。表・図の前に、本文で「表3.1に〜を示す」のように必ず参照する。
+%% ============================================================
+\section{シミュレーション方法}
+
+本章では，第2章の基礎方程式を解くための計算モデル，流入条件，数値計算法および計算条件を示す．
+
+\subsection{計算モデル}
+計算モデルを図\ref{fig:model}に，流路と加速区間の寸法を表\ref{tab:geometry}に示す．
+長さ \SI{100}{mm} の流路のうち，$z = \SI{40}{mm}$ から \SI{60}{mm} までの \SI{20}{mm} を加速区間とし，この区間にだけ電極と磁場を配置した．
+磁場は加速区間の中で一様に \SI{1.0}{T} とし，区間の外では0とした．
+スズプラズマは左端から流入し，右端の出口における速度と，加速区間全体での効率を評価した．
+座標は，流れの方向を $z$，電極間の方向を $y$，磁場の方向を $x$（紙面の奥向き）とした．
+
+\begin{figure}[tbp]
+  \centering
+  \begin{tikzpicture}[x=1.0mm,y=1.0mm,>={Stealth[length=2.2mm]}]
+    % 流路
+    \draw[thick] (0,0) rectangle (100,20);
+    % 加速区間
+    \fill[gray!20] (40,0) rectangle (60,20);
+    % 電極
+    \foreach \k in {0,...,4} {
+      \fill[black] (41+\k*3.8,20) rectangle ++(2.2,1.8);
+      \fill[black] (41+\k*3.8,-1.8) rectangle ++(2.2,1.8);
+    }
+    \node[above] at (50,22) {電極（$+$）};
+    \node[below] at (50,-2.4) {電極（$-$）};
+    % 磁場
+    \draw (50,10) circle (2.2);
+    \draw (48.45,8.45) -- (51.55,11.55);
+    \draw (48.45,11.55) -- (51.55,8.45);
+    \node[right] at (52.5,10) {$B$};
+    % 流れ
+    \draw[->,very thick] (6,10) -- (30,10) node[midway,above] {流入};
+    \draw[->,very thick] (70,10) -- (94,10) node[midway,above] {流出};
+    % 寸法
+    \foreach \zz/\lab in {0/0,40/40,60/60,100/100} {
+      \draw (\zz,-5) -- (\zz,-7);
+      \node[below] at (\zz,-7) {\small \lab};
+    }
+    \node[below] at (80,-7) {\small 位置 [mm]};
+    \draw[<->] (-4,0) -- (-4,20) node[midway,left] {$h$};
+    % 座標軸
+    \draw[->] (108,4) -- (116,4) node[right] {$z$};
+    \draw[->] (108,4) -- (108,12) node[above] {$y$};
+    \draw (108,4) circle (1.2);
+    \draw (107.15,3.15) -- (108.85,4.85);
+    \draw (107.15,4.85) -- (108.85,3.15);
+    \node[below left] at (108,3) {$x$};
+  \end{tikzpicture}
+  \caption{計算モデル（灰色の部分が加速区間．磁場 $B$ は紙面の奥向き）}
+  \label{fig:model}
+\end{figure}
+
+\begin{table}[tbp]
+  \centering
+  \caption{流路と加速区間の寸法}
+  \label{tab:geometry}
+  \begin{tabular}{lc}
+    \toprule
+    項目 & 値 \\
+    \midrule
+    流路の長さ & \SI{100}{mm} \\
+    電極間の距離 $h$ & \SI{20}{mm} \\
+    流路の幅 & \SI{20}{mm} \\
+    流路の断面積 $A$ & \SI{4.0e-4}{m^2} \\
+    加速区間の位置 & \SIrange{40}{60}{mm} \\
+    加速区間の長さ & \SI{20}{mm} \\
+    磁束密度 $B$（加速区間内） & \SI{1.0}{T} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{流入条件の設定}
+本研究では，加速機をプラズマの発生点から \SIrange{10}{20}{cm} 離れた位置に置き，EUV光の通り道を避けてレーザーの入射側に設置することを想定した．
+この位置に到達するスズは，プラズマの発生直後に比べて温度と密度が下がっていると考えられる．
+そこで基準条件として，温度を \SI{7000}{K}，密度を \SI{1.0e-5}{kg/m^3}（圧力約 \SI{10}{Pa}）とした．
+この密度は，発生したスズの大部分が加速機の流路に導かれると仮定して見積もった値である．
+
+式(\ref{eq:saha})〜(\ref{eq:sigma_en})から求めたスズプラズマの導電率と温度の関係を図\ref{fig:sigma}に示す．
+基準条件では，スズの約99 \%が1価に電離しており，電子密度は \SI{5.0e19}{m^{-3}}，導電率は \SI{1.4e3}{S/m} であった．
+計算に用いた物性値と流入条件を表\ref{tab:inflow}に示す．
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{figures/fig_sigma.pdf}
+  \caption{Sahaの式から求めたスズプラズマの導電率と温度の関係}
+  \label{fig:sigma}
+\end{figure}
+
+\begin{table}[tbp]
+  \centering
+  \caption{スズの物性値と流入条件（基準条件．電離エネルギーは文献\cite{nist}による）}
+  \label{tab:inflow}
+  \begin{tabular}{lc}
+    \toprule
+    項目 & 値 \\
+    \midrule
+    電離エネルギー $\chi_{0}$（Sn $\to$ Sn$^{+}$） & \SI{7.344}{eV} \\
+    電離エネルギー $\chi_{1}$（Sn$^{+}$ $\to$ Sn$^{2+}$） & \SI{14.63}{eV} \\
+    電離エネルギー $\chi_{2}$（Sn$^{2+}$ $\to$ Sn$^{3+}$） & \SI{30.51}{eV} \\
+    電離エネルギー $\chi_{3}$（Sn$^{3+}$ $\to$ Sn$^{4+}$） & \SI{40.74}{eV} \\
+    電子-中性原子の衝突断面積 $Q_{\mathrm{en}}$（仮定） & \SI{5e-19}{m^2} \\
+    \midrule
+    流入温度 $T_{\mathrm{in}}$ & \SI{7000}{K} \\
+    流入密度 $\rho_{\mathrm{in}}$ & \SI{1.0e-5}{kg/m^3} \\
+    流入圧力 $p_{\mathrm{in}}$ & \SI{9.8}{Pa} \\
+    流入速度 $u_{\mathrm{in}}$ & \SI{1000}{m/s} \\
+    電子密度 $n_{\mathrm{e}}$ & \SI{5.0e19}{m^{-3}} \\
+    導電率 $\sigma$ & \SI{1.4e3}{S/m} \\
+    ホールパラメータ $\beta$（$B = \SI{1}{T}$） & 約 170 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+% ※ 電離エネルギーの出典（NIST Atomic Spectra Database）を表のキャプションか本文に付ける
+
+\subsection{数値計算法}
+数値計算には，前研究で作成された1次元MHD計算プログラム（C言語）\yobun{前研究のプログラム}を，スズの条件に合わせて改良したものを用いた．
+主な改良点は，Sahaの式から作成した状態方程式の表の導入，ホール効果を含む一般化オームの法則の導入，3つの電極配置の計算の追加である．
+
+計算格子にはスタッガード格子を用い，速度を格子の境界に，密度，エネルギー，圧力などを格子の中心に配置した．
+移流項は3次精度風上差分で離散化し，数値振動を抑えるためにMmB法を用いた\yobun{3次精度風上差分，MmB法}．
+時間刻み $\Delta t$ [s] は式(\ref{eq:dt})で決めた．
+
+\begin{equation}
+  \Delta t = \min\left( 0.05\, \frac{\Delta z}{\max\left(|u| + c\right)},\ \
+                        0.3\, \frac{\rho\, |D|}{\sigma B^{2}} \right),
+  \qquad
+  D = 1 - \beta\tan\theta
+  \label{eq:dt}
+\end{equation}
+% 定義する記号：Delta t 時間刻み [s]、Delta z 格子幅 [m]、c 音速 [m/s]
+%   D ローレンツ力の計算を安定にするための係数（無次元。|D| ≥ 0.05 に制限した。ファラデー型では D = 1）
+% 第1項は流れの計算の安定条件（CFL条件）、第2項はローレンツ力の計算の安定条件
+
+\subsection{計算条件}
+計算条件を表\ref{tab:cases}に示す．
+ファラデー型では電極の対あたりの電圧 $V$ を \SIrange{30}{80}{V} の範囲で変え，ダイアゴナル型では両端の電圧を $V_{\mathrm{H}} = \SI{2}{V}$ として接続角度 $\theta$ を変えた．
+ホール型は $\theta = 0$ として計算した．
+主な比較には格子数2000（格子幅 \SI{50}{\micro m}）を用い，条件を変えた計算には格子数1000（格子幅 \SI{100}{\micro m}）を用いた．
+計算する時間は \SI{0.3}{ms} とした．
+
+\begin{table}[tbp]
+  \centering
+  \caption{計算条件}
+  \label{tab:cases}
+  \begin{tabular}{lll}
+    \toprule
+    項目 & ファラデー型 & ダイアゴナル型（ホール型は $\theta = 0$） \\
+    \midrule
+    変えたパラメータ & 電極間電圧 $V$ & 接続角度 $\theta$ \\
+    範囲 & \SIrange{30}{80}{V} & \ang{1}〜\ang{89} \\
+    両端の電圧 $V_{\mathrm{H}}$ & --- & \SI{2}{V} \\
+    \midrule
+    格子数（格子幅） & \multicolumn{2}{l}{2000（\SI{50}{\micro m}）：主な比較，1000（\SI{100}{\micro m}）：スイープ} \\
+    計算時間 & \multicolumn{2}{l}{\SI{0.3}{ms}} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{評価指標}
+加速の性能は，出口速度と効率で評価した．
+出口速度は，流路の出口（$z = \SI{100}{mm}$）における流れの速さであり，時間とともに一定となった値を用いた．
+効率は式(\ref{eq:eta})で定義した $\eta = W/P$ であり，同じく一定となった値を用いた．
+なお，この効率には電極での電圧降下や放射による損失は含まれない．
+
+\subsection{使用したソフトウェア}
+使用したソフトウェアとそのバージョンを表\ref{tab:software}に示す．
+
+\begin{table}[tbp]
+  \centering
+  \caption{使用したソフトウェア}
+  \label{tab:software}
+  \begin{tabular}{ll}
+    \toprule
+    用途 & ソフトウェア（バージョン） \\
+    \midrule
+    MHD計算プログラムのコンパイル & gcc 13.3.0 \\
+    Sahaの式・状態方程式の表の計算 & Python 3.13，NumPy 2.5 \\
+    グラフの作成 & Matplotlib 3.11 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+% ※ プログラム本体と表の作り方は付録Aに書いた

@@ -1,0 +1,41 @@
+%% ============================================================
+%%  参考文献
+%%  ガイド：本文中の引用番号は、本文に初めて出てくる順に振る。
+%%          本文の引用とリストを一対一で対応させる（本文で引用していない文献はリストに入れない）。
+%%          和文は全角カンマ「，」、英文は半角カンマ「, 」。Webサイトには参照日。
+%%
+%%  ★ 使い方：本文で \cite{saha} と書くと [3] のような番号が付く。
+%%    thebibliography では「リストに並べた順」に番号が付く。
+%%    → 本文に初めて出てくる順に \bibitem を並べ替えること（提出前に必ず確認）。
+%%    本文で引用していない \bibitem は、提出前にコメントアウトするか削除する。
+%%
+%%  ★ 下の6件は実在する文献・資料。内容を自分で確認してから使うこと。
+%%    「TODO」の文献（EUV光源、デブリ対策、前研究など）は、指導教員や先輩に聞いて追加する。
+%% ============================================================
+\begin{thebibliography}{99}
+
+% ---- TODO：序論で使う文献（例）----
+% \bibitem{euv} 著者名，"題目"，誌名，Vol.○，No.○，pp.○-○，年.        ← EUV光源のしくみ
+% \bibitem{debris} 著者名，"題目"，誌名，Vol.○，No.○，pp.○-○，年.     ← デブリ対策（水素ガス、磁場など）
+% \bibitem{prev} 著者名，"題目"，○○大学 卒業論文/修士論文，年.         ← 前研究・計算プログラム
+
+\bibitem{sutton}
+G. W. Sutton and A. Sherman, Engineering Magnetohydrodynamics, McGraw-Hill, 1965.
+
+\bibitem{rosa}
+R. J. Rosa, Magnetohydrodynamic Energy Conversion, McGraw-Hill, 1968.
+
+\bibitem{saha}
+M. N. Saha, "Ionization in the Solar Chromosphere", Philosophical Magazine, Series 6, Vol.40, No.238, pp.472-488, 1920.
+
+\bibitem{spitzer}
+L. Spitzer, Jr., Physics of Fully Ionized Gases, 2nd ed., Interscience Publishers, 1962.
+
+\bibitem{nrl}
+A. S. Richardson, 2019 NRL Plasma Formulary, Naval Research Laboratory, 2019.
+
+\bibitem{nist}
+A. Kramida, Yu. Ralchenko, J. Reader, and NIST ASD Team, NIST Atomic Spectra Database,
+\url{https://physics.nist.gov/asd}, (参照日: ○○○○年○月○日).
+
+\end{thebibliography}

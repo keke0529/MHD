@@ -1,0 +1,61 @@
+%% ============================================================
+%%  付録（本文に入りきらない導出・プログラム・生データ）
+%% ============================================================
+\section{計算プログラムの構成}
+本研究で用いた計算プログラムの主なファイルと役割を表\ref{tab:files}に示す．
+前研究のプログラムに対して，状態方程式の表を読み込む処理（\texttt{EOS.c}），電極配置ごとの電流と効率の計算（\texttt{Accelerator.c}），
+状態方程式の表を作成するプログラム（\texttt{tools/saha\_tin.py}）を追加した．
+
+\begin{table}[tbp]
+  \centering
+  \caption{計算プログラムの主なファイルと役割}
+  \label{tab:files}
+  \begin{tabular}{ll}
+    \toprule
+    ファイル & 役割 \\
+    \midrule
+    \texttt{Main.c} & 時間ステップのくり返し、各計算の呼び出し \\
+    \texttt{ContinuousEq.c} & 連続の式（式(\ref{eq:mass})） \\
+    \texttt{NSEq.c} & 運動の式（式(\ref{eq:momentum})） \\
+    \texttt{EnergyEq.c} & エネルギーの式（式(\ref{eq:energy})） \\
+    \texttt{EOS.c} & 状態方程式の表の読み込みと補間（式(\ref{eq:eos})） \\
+    \texttt{Accelerator.c} & 電極配置ごとの電流計算、効率の集計（式(\ref{eq:ohm})〜(\ref{eq:eta})） \\
+    \texttt{BoundaryCondition.c} & 入口・出口の境界条件 \\
+    \texttt{dtControl.c} & 時間刻みの決定（式(\ref{eq:dt})） \\
+    \texttt{acc\_params.txt} & 計算条件（電極配置、電圧、角度、磁束密度、加速区間） \\
+    \texttt{tools/saha\_tin.py} & Sahaの式と導電率、状態方程式の表 \texttt{sn\_eos.txt} の作成 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{電圧の立ち上げ方の影響}
+時刻0に電圧を一度に加えた場合と，\SI{20}{\micro s} かけて直線的に上げた場合の効率を表\ref{tab:ramp}に示す．
+両者の差は0.2ポイント以内であり，電圧の加え方は最終的な結果にほとんど影響しなかった．
+
+\begin{table}[tbp]
+  \centering
+  \caption{電圧の立ち上げ方による効率の違い（格子数1000，時刻 \SI{0.3}{ms}）}
+  \label{tab:ramp}
+  \begin{tabular}{lcc}
+    \toprule
+    条件 & 一気にかけた場合 & \SI{20}{\micro s} かけて上げた場合 \\
+    \midrule
+    ファラデー型 $V = \SI{40}{V}$ & 88.3 \% & 88.4 \% \\
+    ファラデー型 $V = \SI{60}{V}$ & 84.0 \% & 84.2 \% \\
+    ダイアゴナル型 $\theta = \ang{80}$ & 96.3 \% & 96.3 \% \\
+    ダイアゴナル型 $\theta = \ang{85}$ & 98.8 \% & 98.8 \% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{エネルギーの釣り合い $P = W + Q$ の導出}
+式(\ref{eq:balance})を導出する．
+一般化オームの法則（式(\ref{eq:ohm})）を $\bm{E}$ について解くと，
+\begin{equation}
+  \bm{E} = \frac{\bm{j}}{\sigma} + \frac{\beta}{\sigma B}\, \bm{j}\times\bm{B} - \bm{u}\times\bm{B}
+\end{equation}
+となる．両辺と $\bm{j}$ の内積をとり，$\bm{j}\cdot(\bm{j}\times\bm{B}) = 0$ と $\bm{j}\cdot(\bm{u}\times\bm{B}) = -\bm{u}\cdot(\bm{j}\times\bm{B})$ を用いると，次式が得られる．
+\begin{equation}
+  \bm{j}\cdot\bm{E} = \frac{|\bm{j}|^{2}}{\sigma} + \bm{u}\cdot(\bm{j}\times\bm{B})
+  \label{eq:jE}
+\end{equation}
