@@ -1,0 +1,36 @@
+%% ============================================================
+%%  表紙（先輩の卒論の表紙と同じ配置）
+%%  ○○ の部分を書き換える。位置を調整したいときは、各 \node の「yshift」（上からの距離）と
+%%  「xshift」（左右の位置）の数字を変える。
+%%  ※ tikz の位置合わせのため、コンパイルを2回すると正しい位置になる（latexmk なら自動）
+%% ============================================================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+  % 参考例の表示
+  \node[anchor=north] at ([yshift=-12mm]current page.north)
+    {\large\color{red} 参考例（Claude作成の文章例．提出用ではありません）};
+  % 年度
+  \node[anchor=north] at ([yshift=-27mm]current page.north)
+    {\Large 令和8年度　卒業研究論文};
+  % 題目（2行）
+  \node[anchor=north,align=center] at ([yshift=-72mm]current page.north)
+    {\LARGE EUV光源のデブリ対策に向けた\\[3mm]
+     \LARGE MHD加速機によるスズプラズマ排出の数値解析};
+  % 氏名
+  \node[anchor=north] at ([yshift=-102mm,xshift=-8mm]current page.north)
+    {\Large ○○　○○};
+  % 指導教員（2名）
+  \node[anchor=north west] at ([yshift=-172mm,xshift=10mm]current page.north)
+    {\large 指導教員};
+  \node[anchor=north west,align=left] at ([yshift=-172mm,xshift=48mm]current page.north)
+    {\large ○○　○○\\[2mm] \large ○○　○○};
+  % 主査・副査の押印欄
+  \node[anchor=north west] at ([yshift=-207mm,xshift=24mm]current page.north)
+    {\renewcommand{\arraystretch}{1.6}%
+     \begin{tabular}{|c|c|}
+       \hline
+       \makebox[16mm]{主査} & \makebox[16mm]{副査} \\ \hline
+       \rule{0pt}{14mm} & \\ \hline
+     \end{tabular}};
+\end{tikzpicture}
+\end{titlepage}
